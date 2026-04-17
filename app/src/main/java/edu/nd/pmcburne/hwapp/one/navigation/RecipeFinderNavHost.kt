@@ -1,0 +1,299 @@
+package edu.nd.pmcburne.hwapp.one.navigation
+
+import android.app.Activity
+import android.content.Context
+import android.content.ContextWrapper
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.ui.platform.LocalContext
+import androidx.credentials.CustomCredential
+import androidx.credentials.CredentialManager
+import androidx.credentials.GetCredentialRequest
+import androidx.credentials.exceptions.GetCredentialException
+import androidx.credentials.exceptions.NoCredentialException
+import androidx.lifecycle.viewmodel.compose.viewModel
+import androidx.navigation.compose.NavHost
+import androidx.navigation.compose.composable
+import androidx.navigation.compose.rememberNavController
+import androidx.navigation.navArgument
+import com.google.android.libraries.identity.googleid.GetGoogleIdOption
+import com.google.android.libraries.identity.googleid.GoogleIdTokenCredential
+import com.google.firebase.Firebase
+import com.google.firebase.auth.GoogleAuthProvider
+import com.google.firebase.auth.auth
+import edu.nd.pmcburne.hwapp.one.R
+import edu.nd.pmcburne.hwapp.one.ui.screens.createaccount.CreateAccountScreen
+import edu.nd.pmcburne.hwapp.one.ui.screens.createaccount.CreateAccountViewModel
+import edu.nd.pmcburne.hwapp.one.ui.screens.ingredients.IngredientInputScreen
+import edu.nd.pmcburne.hwapp.one.ui.screens.ingredients.IngredientInputViewModel
+import edu.nd.pmcburne.hwapp.one.ui.screens.login.LoginScreen
+import edu.nd.pmcburne.hwapp.one.ui.screens.login.LoginViewModel
+import edu.nd.pmcburne.hwapp.one.ui.screens.results.RecipeResultsRoute
+import edu.nd.pmcburne.hwapp.one.ui.screens.results.RecipeResultsViewModel
+import java.net.URLDecoder
+import java.net.URLEncoder
+import kotlinx.coroutines.launch
+
+@Composable
+fun RecipeFinderNavHost() {
+    val navController = rememberNavController()
+    val context = LocalContext.current
+    val activity = context.findActivity()
+    val credentialManager = remember(context) { CredentialManager.create(context) }
+    val firebaseAuth = remember { Firebase.auth }
+    val scope = rememberCoroutineScope()
+    val webClientId = context.getString(R.string.default_web_client_id)
+
+    NavHost(
+        navController = navController,
+        startDestination = AppDestinations.LOGIN
+    ) {
+        composable(AppDestinations.LOGIN) {
+            val viewModel: LoginViewModel = viewModel()
+
+            LaunchedEffect(viewModel.uiState.isAuthenticated) {
+                if (viewModel.uiState.isAuthenticated) {
+                    navController.navigate(AppDestinations.INGREDIENTS) {
+                        popUpTo(AppDestinations.LOGIN) { inclusive = true }
+                    }
+                    viewModel.consumeAuthentication()
+                }
+            }
+
+            LoginScreen(
+                uiState = viewModel.uiState,
+                onEmailChange = viewModel::onEmailChange,
+                onPasswordChange = viewModel::onPasswordChange,
+                onLoginClick = {
+                    if (activity == null) {
+                        viewModel.onGoogleSignInError("Authentication is unavailable right now.")
+                        return@LoginScreen
+                    }
+                    viewModel.signIn()
+                },
+                onCreateAccountClick = {
+                    viewModel.clearError()
+                    navController.navigate(AppDestinations.CREATE_ACCOUNT)
+                },
+                onGoogleSignInClick = {
+                    if (activity == null) {
+                        viewModel.onGoogleSignInError("Google sign-in is unavailable right now.")
+                        return@LoginScreen
+                    }
+
+                    viewModel.onGoogleSignInStarted()
+
+                    scope.launch {
+                        try {
+                            val response = try {
+                                credentialManager.getCredential(
+                                    context = activity,
+                                    request = buildGoogleSignInRequest(
+                                        webClientId = webClientId,
+                                        filterAuthorizedAccounts = true
+                                    )
+                                )
+                            } catch (_: NoCredentialException) {
+                                credentialManager.getCredential(
+                                    context = activity,
+                                    request = buildGoogleSignInRequest(
+                                        webClientId = webClientId,
+                                        filterAuthorizedAccounts = false
+                                    )
+                                )
+                            }
+
+                            val credential = response.credential
+                            if (
+                                credential is CustomCredential &&
+                                credential.type == GoogleIdTokenCredential.TYPE_GOOGLE_ID_TOKEN_CREDENTIAL
+                            ) {
+                                val googleTokenCredential = GoogleIdTokenCredential.createFrom(credential.data)
+                                val firebaseCredential = GoogleAuthProvider.getCredential(
+                                    googleTokenCredential.idToken,
+                                    null
+                                )
+
+                                firebaseAuth.signInWithCredential(firebaseCredential)
+                                    .addOnCompleteListener(activity) { task ->
+                                        if (task.isSuccessful) {
+                                            viewModel.onGoogleSignInSuccess()
+                                        } else {
+                                            viewModel.onGoogleSignInError(
+                                                task.exception?.localizedMessage ?: "Google sign-in failed."
+                                            )
+                                        }
+                                    }
+                            } else {
+                                viewModel.onGoogleSignInError(
+                                    "Google sign-in returned an unexpected credential."
+                                )
+                            }
+                        } catch (error: GetCredentialException) {
+                            viewModel.onGoogleSignInError(
+                                when (error) {
+                                    is NoCredentialException -> {
+                                        "No Google account is available on this device. Add one in device Settings and try again."
+                                    }
+
+                                    else -> error.localizedMessage ?: "Google sign-in failed."
+                                }
+                            )
+                        } catch (error: Exception) {
+                            viewModel.onGoogleSignInError(
+                                error.localizedMessage ?: "Google sign-in failed."
+                            )
+                        }
+                    }
+                },
+                onForgotPasswordClick = {
+                    navController.navigate(AppDestinations.FORGOT_PASSWORD)
+                }
+            )
+        }
+
+        composable(AppDestinations.INGREDIENTS) {
+            val viewModel: IngredientInputViewModel = viewModel()
+            IngredientInputScreen(
+                uiState = viewModel.uiState,
+                onIngredientNameChange = viewModel::onIngredientNameChange,
+                onAddIngredientClick = viewModel::addIngredient,
+                onRemoveIngredientClick = viewModel::removeIngredient,
+                onContinueClick = {
+                    val encodedIngredients = viewModel.uiState.ingredients.joinToString("|") {
+                        URLEncoder.encode(it, "UTF-8")
+                    }
+                    navController.navigate(AppDestinations.recipeResultsRoute(encodedIngredients))
+                },
+                onFavoritesClick = {
+                    // TODO: Replace with favorites screen when it is implemented.
+                },
+                onSettingsClick = {
+                    // TODO: Replace with settings screen when it is implemented.
+                },
+                onRetryLoadIngredientsClick = viewModel::retryLoadingIngredients
+            )
+        }
+
+        composable(AppDestinations.CREATE_ACCOUNT) {
+            val viewModel: CreateAccountViewModel = viewModel()
+
+            LaunchedEffect(viewModel.uiState.isAccountCreated) {
+                if (viewModel.uiState.isAccountCreated) {
+                    navController.navigate(AppDestinations.INGREDIENTS) {
+                        popUpTo(AppDestinations.LOGIN) { inclusive = true }
+                    }
+                    viewModel.consumeAccountCreated()
+                }
+            }
+
+            CreateAccountScreen(
+                uiState = viewModel.uiState,
+                onEmailChange = viewModel::onEmailChange,
+                onPasswordChange = viewModel::onPasswordChange,
+                onConfirmPasswordChange = viewModel::onConfirmPasswordChange,
+                onCreateAccountClick = {
+                    if (activity == null) {
+                        viewModel.clearError()
+                        return@CreateAccountScreen
+                    }
+                    viewModel.createAccount()
+                },
+                onBackToLoginClick = {
+                    viewModel.clearError()
+                    navController.popBackStack()
+                }
+            )
+        }
+
+        composable(AppDestinations.FORGOT_PASSWORD) {
+            PlaceholderScreen(
+                title = "Forgot Password",
+                description = "TODO: Add password reset flow here later.",
+                onBackClick = { navController.popBackStack() }
+            )
+        }
+
+        composable(AppDestinations.GOOGLE_SIGN_IN) {
+            PlaceholderScreen(
+                title = "Google Sign-In",
+                description = "TODO: Add Google authentication later.",
+                onBackClick = { navController.popBackStack() }
+            )
+        }
+
+        composable(
+            route = AppDestinations.RECIPE_RESULTS,
+            arguments = listOf(
+                navArgument(AppDestinations.RECIPE_RESULTS_INGREDIENTS_ARG) {
+                    defaultValue = ""
+                }
+            )
+        ) { backStackEntry ->
+            val viewModel: RecipeResultsViewModel = viewModel()
+            val selectedIngredients = backStackEntry.arguments
+                ?.getString(AppDestinations.RECIPE_RESULTS_INGREDIENTS_ARG)
+                .orEmpty()
+                .split("|")
+                .mapNotNull { encoded ->
+                    URLDecoder.decode(encoded, "UTF-8").takeIf { it.isNotBlank() }
+                }
+
+            RecipeResultsRoute(
+                viewModel = viewModel,
+                selectedIngredients = selectedIngredients,
+                onBackClick = { navController.popBackStack() },
+                onRecipeClick = { recipe ->
+                    navController.navigate(AppDestinations.recipeDetailsRoute(recipe.id))
+                }
+            )
+        }
+
+        composable(
+            route = AppDestinations.RECIPE_DETAILS,
+            arguments = listOf(
+                navArgument(AppDestinations.RECIPE_DETAILS_ID_ARG) {
+                    defaultValue = ""
+                }
+            )
+        ) { backStackEntry ->
+            val mealId = backStackEntry.arguments
+                ?.getString(AppDestinations.RECIPE_DETAILS_ID_ARG)
+                .orEmpty()
+
+            PlaceholderScreen(
+                title = "Recipe Details",
+                description = if (mealId.isBlank()) {
+                    "TODO: Add recipe details screen later."
+                } else {
+                    "TODO: Add recipe details screen for meal ID $mealId later."
+                },
+                onBackClick = { navController.popBackStack() }
+            )
+        }
+    }
+}
+
+private fun buildGoogleSignInRequest(
+    webClientId: String,
+    filterAuthorizedAccounts: Boolean
+): GetCredentialRequest {
+    val googleIdOption = GetGoogleIdOption.Builder()
+        .setServerClientId(webClientId)
+        .setFilterByAuthorizedAccounts(filterAuthorizedAccounts)
+        .build()
+
+    return GetCredentialRequest.Builder()
+        .addCredentialOption(googleIdOption)
+        .build()
+}
+
+private tailrec fun Context.findActivity(): Activity? {
+    return when (this) {
+        is Activity -> this
+        is ContextWrapper -> baseContext.findActivity()
+        else -> null
+    }
+}
