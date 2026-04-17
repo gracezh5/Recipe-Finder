@@ -3,6 +3,7 @@ package edu.nd.pmcburne.hwapp.one.navigation
 object AppDestinations {
     const val LOGIN = "login"
     const val INGREDIENTS = "ingredients"
+    const val SETTINGS = "settings"
     const val CREATE_ACCOUNT = "create_account"
     const val FORGOT_PASSWORD = "forgot_password"
     const val GOOGLE_SIGN_IN = "google_sign_in"

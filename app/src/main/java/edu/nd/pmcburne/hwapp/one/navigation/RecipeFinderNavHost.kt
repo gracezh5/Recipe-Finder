@@ -32,6 +32,7 @@ import edu.nd.pmcburne.hwapp.one.ui.screens.login.LoginScreen
 import edu.nd.pmcburne.hwapp.one.ui.screens.login.LoginViewModel
 import edu.nd.pmcburne.hwapp.one.ui.screens.results.RecipeResultsRoute
 import edu.nd.pmcburne.hwapp.one.ui.screens.results.RecipeResultsViewModel
+import edu.nd.pmcburne.hwapp.one.ui.screens.settings.SettingsScreen
 import java.net.URLDecoder
 import java.net.URLEncoder
 import kotlinx.coroutines.launch
@@ -171,9 +172,21 @@ fun RecipeFinderNavHost() {
                     // TODO: Replace with favorites screen when it is implemented.
                 },
                 onSettingsClick = {
-                    // TODO: Replace with settings screen when it is implemented.
+                    navController.navigate(AppDestinations.SETTINGS)
                 },
                 onRetryLoadIngredientsClick = viewModel::retryLoadingIngredients
+            )
+        }
+
+        composable(AppDestinations.SETTINGS) {
+            SettingsScreen(
+                onBackClick = { navController.popBackStack() },
+                onLogoutClick = {
+                    firebaseAuth.signOut()
+                    navController.navigate(AppDestinations.LOGIN) {
+                        popUpTo(0) { inclusive = true }
+                    }
+                }
             )
         }
 
