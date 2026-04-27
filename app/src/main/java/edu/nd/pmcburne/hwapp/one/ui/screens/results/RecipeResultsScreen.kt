@@ -28,7 +28,6 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -42,21 +41,29 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
+import edu.nd.pmcburne.hwapp.one.ui.components.AppTopBar
+import edu.nd.pmcburne.hwapp.one.ui.screens.settings.RecipePreferences
 import edu.nd.pmcburne.hwapp.one.ui.theme.HWStarterRepoTheme
 import java.net.HttpURLConnection
 import java.net.URL
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun RecipeResultsRoute(
     viewModel: RecipeResultsViewModel,
     selectedIngredients: List<String>,
+    preferences: RecipePreferences,
     onBackClick: () -> Unit,
     onRecipeClick: (RecipeSummary) -> Unit,
     modifier: Modifier = Modifier
 ) {
-    LaunchedEffect(selectedIngredients) {
-        viewModel.loadRecipes(selectedIngredients)
+    LaunchedEffect(selectedIngredients, preferences) {
+        viewModel.loadRecipes(
+            selectedIngredients = selectedIngredients,
+            preferences = preferences
+        )
     }
 
     val uiState by viewModel.uiState.collectAsState()
@@ -81,8 +88,8 @@ fun RecipeResultsScreen(
     Scaffold(
         modifier = modifier,
         topBar = {
-            TopAppBar(
-                title = { Text(text = "Recipe Results") },
+            AppTopBar(
+                title = "Recipe Results",
                 navigationIcon = {
                     IconButton(onClick = onBackClick) {
                         Icon(
@@ -145,11 +152,11 @@ fun RecipeResultsScreen(
                         verticalArrangement = Arrangement.spacedBy(8.dp)
                     ) {
                         Text(
-                            text = "No recipes matched all selected ingredients.",
+                            text = "No recipes matched all selected ingredients and settings.",
                             style = MaterialTheme.typography.bodyLarge
                         )
                         Text(
-                            text = "Try removing one ingredient or picking broader ingredients.",
+                            text = "Try removing one ingredient or loosening your dietary or difficulty preferences.",
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
                     }
@@ -230,8 +237,18 @@ private fun RecipeResultCard(
                     maxLines = 2,
                     overflow = TextOverflow.Ellipsis
                 )
+                if (recipe.inferredDifficulty.isNotBlank()) {
+                    Text(
+                        text = "Difficulty: ${recipe.inferredDifficulty}",
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        style = MaterialTheme.typography.bodySmall
+                    )
+                }
                 Text(
-                    text = "Meal ID: ${recipe.id}",
+                    text = listOf(recipe.category, recipe.area)
+                        .filter { it.isNotBlank() }
+                        .joinToString(" - ")
+                        .ifBlank { "Meal ID: ${recipe.id}" },
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     style = MaterialTheme.typography.bodySmall
                 )
@@ -247,28 +264,46 @@ private fun NetworkMealThumbnail(
     modifier: Modifier = Modifier,
     contentScale: ContentScale = ContentScale.Crop
 ) {
-    val bitmapState = produceState<android.graphics.Bitmap?>(initialValue = null, imageUrl) {
+    val bitmapState = produceState<Result<android.graphics.Bitmap?>>(initialValue = Result.success(null), imageUrl) {
         value = runCatching {
-            val connection = URL(imageUrl).openConnection() as HttpURLConnection
-            try {
-                connection.connectTimeout = 10_000
-                connection.readTimeout = 10_000
-                connection.inputStream.use { inputStream ->
-                    BitmapFactory.decodeStream(inputStream)
+            withContext(Dispatchers.IO) {
+                val connection = URL(imageUrl).openConnection() as HttpURLConnection
+                try {
+                    connection.connectTimeout = 10_000
+                    connection.readTimeout = 10_000
+                    connection.inputStream.use { inputStream ->
+                        BitmapFactory.decodeStream(inputStream)
+                    }
+                } finally {
+                    connection.disconnect()
                 }
-            } finally {
-                connection.disconnect()
             }
-        }.getOrNull()
+        }
     }
 
-    if (bitmapState.value != null) {
+    val bitmap = bitmapState.value.getOrNull()
+
+    if (bitmap != null) {
         androidx.compose.foundation.Image(
-            bitmap = bitmapState.value!!.asImageBitmap(),
+            bitmap = bitmap.asImageBitmap(),
             contentDescription = contentDescription,
             modifier = modifier,
             contentScale = contentScale
         )
+    } else if (bitmapState.value.isFailure) {
+        Surface(
+            modifier = modifier,
+            shape = RoundedCornerShape(10.dp),
+            color = MaterialTheme.colorScheme.surfaceVariant
+        ) {
+            Box(contentAlignment = Alignment.Center) {
+                Text(
+                    text = "No image",
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    style = MaterialTheme.typography.labelMedium
+                )
+            }
+        }
     } else {
         Surface(
             modifier = modifier,

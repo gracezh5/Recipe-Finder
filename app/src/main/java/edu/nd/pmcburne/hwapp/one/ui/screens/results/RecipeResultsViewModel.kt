@@ -2,6 +2,7 @@ package edu.nd.pmcburne.hwapp.one.ui.screens.results
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import edu.nd.pmcburne.hwapp.one.ui.screens.settings.RecipePreferences
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -15,13 +16,22 @@ class RecipeResultsViewModel(
     val uiState = _uiState.asStateFlow()
 
     private var lastLoadedIngredients: List<String> = emptyList()
+    private var lastLoadedPreferences: RecipePreferences? = null
 
-    fun loadRecipes(selectedIngredients: List<String>) {
-        if (selectedIngredients == lastLoadedIngredients && _uiState.value.recipes.isNotEmpty()) {
+    fun loadRecipes(
+        selectedIngredients: List<String>,
+        preferences: RecipePreferences
+    ) {
+        if (
+            selectedIngredients == lastLoadedIngredients &&
+            preferences == lastLoadedPreferences &&
+            _uiState.value.recipes.isNotEmpty()
+        ) {
             return
         }
 
         lastLoadedIngredients = selectedIngredients
+        lastLoadedPreferences = preferences
         _uiState.value = _uiState.value.copy(
             selectedIngredients = selectedIngredients,
             isLoading = true,
@@ -31,7 +41,10 @@ class RecipeResultsViewModel(
         viewModelScope.launch {
             runCatching {
                 withContext(Dispatchers.IO) {
-                    repository.fetchRecipesForIngredients(selectedIngredients)
+                    repository.fetchRecipesForIngredients(
+                        ingredients = selectedIngredients,
+                        preferences = preferences
+                    )
                 }
             }.onSuccess { recipes ->
                 _uiState.value = _uiState.value.copy(
@@ -39,17 +52,20 @@ class RecipeResultsViewModel(
                     isLoading = false,
                     errorMessage = null
                 )
-            }.onFailure {
+            }.onFailure { error ->
                 _uiState.value = _uiState.value.copy(
                     recipes = emptyList(),
                     isLoading = false,
-                    errorMessage = "Couldn't load recipes from TheMealDB. Try again."
+                    errorMessage = "Couldn't load recipes from TheMealDB: ${error.localizedMessage ?: error::class.simpleName}"
                 )
             }
         }
     }
 
     fun retry() {
-        loadRecipes(lastLoadedIngredients)
+        loadRecipes(
+            selectedIngredients = lastLoadedIngredients,
+            preferences = lastLoadedPreferences ?: RecipePreferences()
+        )
     }
 }

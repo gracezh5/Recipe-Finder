@@ -26,6 +26,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
+import edu.nd.pmcburne.hwapp.one.ui.components.AppLogo
 import edu.nd.pmcburne.hwapp.one.ui.theme.HWStarterRepoTheme
 
 @Composable
@@ -52,7 +53,12 @@ fun CreateAccountScreen(
             tonalElevation = 0.dp,
             shadowElevation = 0.dp,
             border = BorderStroke(2.dp, MaterialTheme.colorScheme.outline)
-        ) {}
+        ) {
+            AppLogo(
+                modifier = Modifier.padding(8.dp),
+                size = 56.dp
+            )
+        }
 
         Spacer(modifier = Modifier.height(32.dp))
 

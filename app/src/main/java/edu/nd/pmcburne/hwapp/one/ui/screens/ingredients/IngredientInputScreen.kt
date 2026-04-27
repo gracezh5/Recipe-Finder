@@ -17,7 +17,6 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Button
@@ -37,6 +36,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
+import edu.nd.pmcburne.hwapp.one.ui.components.AppTopBar
 import edu.nd.pmcburne.hwapp.one.ui.theme.HWStarterRepoTheme
 
 @OptIn(ExperimentalLayoutApi::class)
@@ -67,19 +67,9 @@ fun IngredientInputScreen(
     Scaffold(
         modifier = modifier,
         topBar = {
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .statusBarsPadding()
-                    .padding(horizontal = 16.dp, vertical = 12.dp),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Text(
-                    text = "Recipe Finder",
-                    style = MaterialTheme.typography.titleLarge
-                )
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            AppTopBar(
+                title = "Recipe Finder",
+                actions = {
                     IconButton(onClick = onFavoritesClick) {
                         Icon(
                             imageVector = Icons.Outlined.FavoriteBorder,
@@ -93,7 +83,7 @@ fun IngredientInputScreen(
                         )
                     }
                 }
-            }
+            )
         }
     ) { innerPadding ->
         Column(

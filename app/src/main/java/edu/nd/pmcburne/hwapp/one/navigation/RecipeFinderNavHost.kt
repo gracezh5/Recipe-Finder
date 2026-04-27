@@ -5,9 +5,13 @@ import android.content.Context
 import android.content.ContextWrapper
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalContext
+import androidx.credentials.ClearCredentialStateRequest
 import androidx.credentials.CustomCredential
 import androidx.credentials.CredentialManager
 import androidx.credentials.GetCredentialRequest
@@ -30,8 +34,11 @@ import edu.nd.pmcburne.hwapp.one.ui.screens.ingredients.IngredientInputScreen
 import edu.nd.pmcburne.hwapp.one.ui.screens.ingredients.IngredientInputViewModel
 import edu.nd.pmcburne.hwapp.one.ui.screens.login.LoginScreen
 import edu.nd.pmcburne.hwapp.one.ui.screens.login.LoginViewModel
+import edu.nd.pmcburne.hwapp.one.ui.screens.results.RecipeDetailsRoute
+import edu.nd.pmcburne.hwapp.one.ui.screens.results.RecipeDetailsViewModel
 import edu.nd.pmcburne.hwapp.one.ui.screens.results.RecipeResultsRoute
 import edu.nd.pmcburne.hwapp.one.ui.screens.results.RecipeResultsViewModel
+import edu.nd.pmcburne.hwapp.one.ui.screens.settings.RecipePreferencesRepository
 import edu.nd.pmcburne.hwapp.one.ui.screens.settings.SettingsScreen
 import java.net.URLDecoder
 import java.net.URLEncoder
@@ -46,6 +53,12 @@ fun RecipeFinderNavHost() {
     val firebaseAuth = remember { Firebase.auth }
     val scope = rememberCoroutineScope()
     val webClientId = context.getString(R.string.default_web_client_id)
+    val preferencesRepository = remember(context) {
+        RecipePreferencesRepository(context.applicationContext)
+    }
+    var recipePreferences by remember {
+        mutableStateOf(preferencesRepository.loadPreferences())
+    }
 
     NavHost(
         navController = navController,
@@ -81,6 +94,12 @@ fun RecipeFinderNavHost() {
                 onGoogleSignInClick = {
                     if (activity == null) {
                         viewModel.onGoogleSignInError("Google sign-in is unavailable right now.")
+                        return@LoginScreen
+                    }
+                    if (webClientId.isBlank()) {
+                        viewModel.onGoogleSignInError(
+                            "Google sign-in is not configured. Check Firebase google-services setup."
+                        )
                         return@LoginScreen
                     }
 
@@ -136,7 +155,7 @@ fun RecipeFinderNavHost() {
                             viewModel.onGoogleSignInError(
                                 when (error) {
                                     is NoCredentialException -> {
-                                        "No Google account is available on this device. Add one in device Settings and try again."
+                                        "No Google account is available on this device. On an emulator, use a Google Play system image and add an account in Android Settings."
                                     }
 
                                     else -> error.localizedMessage ?: "Google sign-in failed."
@@ -180,11 +199,29 @@ fun RecipeFinderNavHost() {
 
         composable(AppDestinations.SETTINGS) {
             SettingsScreen(
+                currentUserEmail = firebaseAuth.currentUser?.email,
+                authProvider = firebaseAuth.currentUser
+                    ?.providerData
+                    ?.firstOrNull { it.providerId != "firebase" }
+                    ?.providerId,
+                preferences = recipePreferences,
+                onPreferencesChange = { updatedPreferences ->
+                    recipePreferences = updatedPreferences
+                    preferencesRepository.savePreferences(updatedPreferences)
+                },
                 onBackClick = { navController.popBackStack() },
                 onLogoutClick = {
-                    firebaseAuth.signOut()
-                    navController.navigate(AppDestinations.LOGIN) {
-                        popUpTo(0) { inclusive = true }
+                    scope.launch {
+                        try {
+                            credentialManager.clearCredentialState(ClearCredentialStateRequest())
+                        } catch (_: Exception) {
+                            // Best effort; Firebase sign-out is still the source of truth.
+                        } finally {
+                            firebaseAuth.signOut()
+                            navController.navigate(AppDestinations.LOGIN) {
+                                popUpTo(0) { inclusive = true }
+                            }
+                        }
                     }
                 }
             )
@@ -257,6 +294,7 @@ fun RecipeFinderNavHost() {
             RecipeResultsRoute(
                 viewModel = viewModel,
                 selectedIngredients = selectedIngredients,
+                preferences = recipePreferences,
                 onBackClick = { navController.popBackStack() },
                 onRecipeClick = { recipe ->
                     navController.navigate(AppDestinations.recipeDetailsRoute(recipe.id))
@@ -272,17 +310,15 @@ fun RecipeFinderNavHost() {
                 }
             )
         ) { backStackEntry ->
+            val viewModel: RecipeDetailsViewModel = viewModel()
             val mealId = backStackEntry.arguments
                 ?.getString(AppDestinations.RECIPE_DETAILS_ID_ARG)
                 .orEmpty()
 
-            PlaceholderScreen(
-                title = "Recipe Details",
-                description = if (mealId.isBlank()) {
-                    "TODO: Add recipe details screen later."
-                } else {
-                    "TODO: Add recipe details screen for meal ID $mealId later."
-                },
+            RecipeDetailsRoute(
+                viewModel = viewModel,
+                mealId = mealId,
+                measurementUnit = recipePreferences.measurementUnit,
                 onBackClick = { navController.popBackStack() }
             )
         }
