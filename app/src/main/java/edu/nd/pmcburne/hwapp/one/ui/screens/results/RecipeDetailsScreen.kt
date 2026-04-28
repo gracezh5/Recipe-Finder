@@ -1,18 +1,30 @@
 package edu.nd.pmcburne.hwapp.one.ui.screens.results
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.ArrowBack
 import androidx.compose.material.icons.filled.Favorite
 import androidx.compose.material.icons.outlined.FavoriteBorder
 import androidx.compose.material3.Button
+import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
@@ -20,6 +32,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.SuggestionChip
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -27,9 +40,14 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import coil.compose.AsyncImage
 import edu.nd.pmcburne.hwapp.one.ui.components.AppTopBar
 import edu.nd.pmcburne.hwapp.one.ui.screens.settings.MeasurementUnit
 import edu.nd.pmcburne.hwapp.one.ui.theme.HWStarterRepoTheme
@@ -140,6 +158,7 @@ fun RecipeDetailsScreen(
     }
 }
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun RecipeDetailsContent(
     recipe: RecipeSummary,
@@ -150,53 +169,109 @@ private fun RecipeDetailsContent(
         modifier = modifier,
         verticalArrangement = Arrangement.spacedBy(16.dp)
     ) {
-        Text(
-            text = recipe.name,
-            style = MaterialTheme.typography.headlineSmall,
-            maxLines = 3,
-            overflow = TextOverflow.Ellipsis
-        )
-        Text(
-            text = listOf(recipe.category, recipe.area, recipe.inferredDifficulty)
-                .filter { it.isNotBlank() }
-                .joinToString(" - "),
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            style = MaterialTheme.typography.bodyMedium
-        )
-
-        if (recipe.tags.isNotEmpty()) {
-            Text(
-                text = "Tags: ${recipe.tags.joinToString()}",
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                style = MaterialTheme.typography.bodyMedium
+        // Recipe Image
+        if (recipe.thumbnailUrl.isNotBlank()) {
+            AsyncImage(
+                model = recipe.thumbnailUrl,
+                contentDescription = recipe.name,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(240.dp)
+                    .clip(RoundedCornerShape(16.dp)),
+                contentScale = ContentScale.Crop
             )
         }
 
-        HorizontalDivider()
         Text(
-            text = "Ingredients (${measurementUnit.label})",
-            style = MaterialTheme.typography.titleMedium
+            text = recipe.name,
+            style = MaterialTheme.typography.headlineMedium,
+            fontWeight = FontWeight.Bold,
+            maxLines = 3,
+            overflow = TextOverflow.Ellipsis
         )
-        Column(
-            verticalArrangement = Arrangement.spacedBy(8.dp)
-        ) {
-            recipe.ingredients.forEach { ingredient ->
-                Text(
-                    text = "${ingredient.measurement.convertMeasurement(measurementUnit)} ${ingredient.name}".trim(),
-                    style = MaterialTheme.typography.bodyLarge
-                )
+
+        Text(
+            text = listOf(recipe.category, recipe.area, recipe.inferredDifficulty)
+                .filter { it.isNotBlank() && it.lowercase() != "null" }
+                .joinToString(" • "),
+            color = MaterialTheme.colorScheme.primary,
+            style = MaterialTheme.typography.labelLarge,
+            fontWeight = FontWeight.SemiBold
+        )
+
+        val filteredTags = recipe.tags.filter { it.isNotBlank() && it.lowercase() != "null" }
+        if (filteredTags.isNotEmpty()) {
+            FlowRow(
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                filteredTags.forEach { tag ->
+                    SuggestionChip(
+                        onClick = { },
+                        label = { Text(tag) }
+                    )
+                }
             }
         }
 
-        HorizontalDivider()
-        Text(
-            text = "Instructions",
-            style = MaterialTheme.typography.titleMedium
-        )
-        Text(
-            text = recipe.instructions.ifBlank { "No instructions available." },
-            style = MaterialTheme.typography.bodyLarge
-        )
+        HorizontalDivider(modifier = Modifier.padding(vertical = 8.dp))
+
+        // Ingredients Section in a Card
+        Card(
+            modifier = Modifier.fillMaxWidth(),
+            colors = CardDefaults.cardColors(
+                containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.3f)
+            ),
+            shape = RoundedCornerShape(16.dp)
+        ) {
+            Column(modifier = Modifier.padding(16.dp)) {
+                Text(
+                    text = "Ingredients (${measurementUnit.label})",
+                    style = MaterialTheme.typography.titleLarge,
+                    fontWeight = FontWeight.Bold
+                )
+                Spacer(modifier = Modifier.height(12.dp))
+                recipe.ingredients.forEach { ingredient ->
+                    Row(
+                        modifier = Modifier.padding(vertical = 4.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Box(
+                            modifier = Modifier
+                                .size(6.dp)
+                                .clip(CircleShape)
+                                .background(MaterialTheme.colorScheme.primary)
+                        )
+                        Spacer(modifier = Modifier.width(12.dp))
+                        Text(
+                            text = "${ingredient.measurement.convertMeasurement(measurementUnit)} ${ingredient.name}".trim(),
+                            style = MaterialTheme.typography.bodyLarge
+                        )
+                    }
+                }
+            }
+        }
+
+        // Instructions Section in a Card
+        Card(
+            modifier = Modifier.fillMaxWidth(),
+            shape = RoundedCornerShape(16.dp),
+            elevation = CardDefaults.cardElevation(defaultElevation = 2.dp)
+        ) {
+            Column(modifier = Modifier.padding(16.dp)) {
+                Text(
+                    text = "Instructions",
+                    style = MaterialTheme.typography.titleLarge,
+                    fontWeight = FontWeight.Bold
+                )
+                Spacer(modifier = Modifier.height(12.dp))
+                Text(
+                    text = recipe.instructions.ifBlank { "No instructions available." },
+                    style = MaterialTheme.typography.bodyLarge,
+                    lineHeight = 24.sp
+                )
+            }
+        }
     }
 }
 
