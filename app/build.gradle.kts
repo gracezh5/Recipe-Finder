@@ -64,6 +64,11 @@ dependencies {
     implementation(libs.androidx.camera.view)
     implementation(libs.androidx.camera.extensions)
     
+    // Guava (for ListenableFuture)
+    implementation("com.google.guava:guava:33.0.0-android")
+    // Futures KTX
+    implementation("androidx.concurrent:concurrent-futures-ktx:1.2.0")
+
     // Image loading
     implementation(libs.coil.compose)
 
