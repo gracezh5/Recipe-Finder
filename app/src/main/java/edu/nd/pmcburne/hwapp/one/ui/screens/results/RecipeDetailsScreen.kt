@@ -10,6 +10,8 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.ArrowBack
+import androidx.compose.material.icons.filled.Favorite
+import androidx.compose.material.icons.outlined.FavoriteBorder
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -50,6 +52,7 @@ fun RecipeDetailsRoute(
         uiState = uiState,
         measurementUnit = measurementUnit,
         onBackClick = onBackClick,
+        onToggleFavorite = viewModel::toggleFavorite,
         onRetryClick = viewModel::retry,
         modifier = modifier
     )
@@ -61,6 +64,7 @@ fun RecipeDetailsScreen(
     uiState: RecipeDetailsUiState,
     measurementUnit: MeasurementUnit,
     onBackClick: () -> Unit,
+    onToggleFavorite: () -> Unit,
     onRetryClick: () -> Unit,
     modifier: Modifier = Modifier
 ) {
@@ -75,6 +79,17 @@ fun RecipeDetailsScreen(
                             imageVector = Icons.AutoMirrored.Outlined.ArrowBack,
                             contentDescription = "Back"
                         )
+                    }
+                },
+                actions = {
+                    if (uiState.recipe != null) {
+                        IconButton(onClick = onToggleFavorite) {
+                            Icon(
+                                imageVector = if (uiState.isFavorite) Icons.Filled.Favorite else Icons.Outlined.FavoriteBorder,
+                                contentDescription = if (uiState.isFavorite) "Remove from favorites" else "Add to favorites",
+                                tint = if (uiState.isFavorite) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface
+                            )
+                        }
                     }
                 }
             )
@@ -251,10 +266,12 @@ private fun RecipeDetailsScreenPreview() {
                         RecipeIngredient("Rice", "2 cups")
                     ),
                     instructions = "Cook everything together until done."
-                )
+                ),
+                isFavorite = true
             ),
             measurementUnit = MeasurementUnit.METRIC,
             onBackClick = {},
+            onToggleFavorite = {},
             onRetryClick = {}
         )
     }

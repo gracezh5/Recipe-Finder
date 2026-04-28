@@ -7,6 +7,8 @@ object AppDestinations {
     const val CREATE_ACCOUNT = "create_account"
     const val FORGOT_PASSWORD = "forgot_password"
     const val GOOGLE_SIGN_IN = "google_sign_in"
+
+    const val FAVORITES = "favorites"
     private const val RECIPE_RESULTS_BASE = "recipe_results"
     const val RECIPE_RESULTS_INGREDIENTS_ARG = "ingredients"
     const val RECIPE_RESULTS = "$RECIPE_RESULTS_BASE/{$RECIPE_RESULTS_INGREDIENTS_ARG}"

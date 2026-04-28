@@ -2,6 +2,7 @@ package edu.nd.pmcburne.hwapp.one.ui.screens.results
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import edu.nd.pmcburne.hwapp.one.ui.screens.favorites.FavoritesRepository
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -9,7 +10,8 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
 class RecipeDetailsViewModel(
-    private val repository: TheMealDbRecipeRepository = TheMealDbRecipeRepository()
+    private val repository: TheMealDbRecipeRepository = TheMealDbRecipeRepository(),
+    private val favoritesRepository: FavoritesRepository
 ) : ViewModel() {
     private val _uiState = MutableStateFlow(RecipeDetailsUiState())
     val uiState = _uiState.asStateFlow()
@@ -18,6 +20,9 @@ class RecipeDetailsViewModel(
 
     fun loadRecipe(mealId: String) {
         if (mealId == lastLoadedMealId && _uiState.value.recipe != null) {
+            _uiState.value = _uiState.value.copy(
+                isFavorite = favoritesRepository.isFavorite(mealId)
+            )
             return
         }
 
@@ -32,7 +37,8 @@ class RecipeDetailsViewModel(
             }.onSuccess { recipe ->
                 _uiState.value = RecipeDetailsUiState(
                     recipe = recipe,
-                    isLoading = false
+                    isLoading = false,
+                    isFavorite = favoritesRepository.isFavorite(mealId)
                 )
             }.onFailure {
                 _uiState.value = RecipeDetailsUiState(
@@ -41,6 +47,16 @@ class RecipeDetailsViewModel(
                 )
             }
         }
+    }
+
+    fun toggleFavorite() {
+        val recipe = _uiState.value.recipe ?: return
+        if (_uiState.value.isFavorite) {
+            favoritesRepository.removeFavorite(recipe.id)
+        } else {
+            favoritesRepository.addFavorite(recipe)
+        }
+        _uiState.value = _uiState.value.copy(isFavorite = !_uiState.value.isFavorite)
     }
 
     fun retry() {
