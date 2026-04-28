@@ -21,6 +21,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.ArrowBack
 import androidx.compose.material.icons.filled.CameraAlt
+import androidx.compose.material.icons.filled.FlipCameraAndroid
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -173,35 +174,42 @@ fun CameraCaptureView(
     val executor = remember { Executors.newSingleThreadExecutor() }
     
     var cameraProvider by remember { mutableStateOf<ProcessCameraProvider?>(null) }
+    var lensFacing by remember { mutableStateOf(CameraSelector.LENS_FACING_BACK) }
 
     LaunchedEffect(context) {
         cameraProvider = ProcessCameraProvider.getInstance(context).await()
     }
 
-    Box(modifier = modifier.fillMaxSize()) {
-        if (cameraProvider != null) {
-            AndroidView(
-                factory = { previewView },
-                modifier = Modifier.fillMaxSize()
-            ) { view ->
-                val preview = Preview.Builder().build().also {
-                    it.setSurfaceProvider(view.surfaceProvider)
-                }
-
-                try {
-                    cameraProvider?.unbindAll()
-                    cameraProvider?.bindToLifecycle(
-                        lifecycleOwner,
-                        CameraSelector.DEFAULT_BACK_CAMERA,
-                        preview,
-                        imageCapture
-                    )
-                } catch (e: Exception) {
-                    // Handle bind error
-                }
-            }
+    LaunchedEffect(lensFacing, cameraProvider) {
+        val provider = cameraProvider ?: return@LaunchedEffect
+        val cameraSelector = CameraSelector.Builder()
+            .requireLensFacing(lensFacing)
+            .build()
+        
+        val preview = Preview.Builder().build().also {
+            it.setSurfaceProvider(previewView.surfaceProvider)
         }
 
+        try {
+            provider.unbindAll()
+            provider.bindToLifecycle(
+                lifecycleOwner,
+                cameraSelector,
+                preview,
+                imageCapture
+            )
+        } catch (e: Exception) {
+            // Handle bind error
+        }
+    }
+
+    Box(modifier = modifier.fillMaxSize()) {
+        AndroidView(
+            factory = { previewView },
+            modifier = Modifier.fillMaxSize()
+        )
+
+        // Capture Button
         IconButton(
             onClick = {
                 val file = File(context.cacheDir, "${System.currentTimeMillis()}.jpg")
@@ -211,7 +219,6 @@ fun CameraCaptureView(
                     executor,
                     object : ImageCapture.OnImageSavedCallback {
                         override fun onImageSaved(outputFileResults: ImageCapture.OutputFileResults) {
-                            // Ensure the update happens on the Main thread
                             ContextCompat.getMainExecutor(context).execute {
                                 onImageCaptured(Uri.fromFile(file))
                             }
@@ -231,6 +238,28 @@ fun CameraCaptureView(
                 imageVector = Icons.Default.CameraAlt,
                 contentDescription = "Take Photo",
                 modifier = Modifier.size(48.dp),
+                tint = MaterialTheme.colorScheme.primary
+            )
+        }
+
+        // Camera Flip Button
+        IconButton(
+            onClick = {
+                lensFacing = if (lensFacing == CameraSelector.LENS_FACING_BACK) {
+                    CameraSelector.LENS_FACING_FRONT
+                } else {
+                    CameraSelector.LENS_FACING_BACK
+                }
+            },
+            modifier = Modifier
+                .align(Alignment.BottomEnd)
+                .padding(bottom = 32.dp, end = 32.dp)
+                .size(56.dp)
+        ) {
+            Icon(
+                imageVector = Icons.Default.FlipCameraAndroid,
+                contentDescription = "Switch Camera",
+                modifier = Modifier.size(32.dp),
                 tint = MaterialTheme.colorScheme.primary
             )
         }
