@@ -61,6 +61,7 @@ import edu.nd.pmcburne.hwapp.one.ui.components.AppTopBar
 import edu.nd.pmcburne.hwapp.one.ui.screens.settings.MeasurementUnit
 import edu.nd.pmcburne.hwapp.one.ui.theme.HWStarterRepoTheme
 import edu.nd.pmcburne.hwapp.one.utils.sharing.ShareUtils
+import java.util.Locale
 import kotlin.math.roundToInt
 
 @Composable
@@ -363,39 +364,162 @@ private fun String.convertMeasurement(measurementUnit: MeasurementUnit): String 
 }
 
 private fun String.convertToMetric(): String {
-    return convertUnit("lb", "g", 453.592) ?: convertUnit("lbs", "g", 453.592)
-        ?: convertUnit("oz", "g", 28.3495)
-        ?: convertUnit("fl oz", "ml", 29.5735)
-        ?: this
+    return convertMeasurementWith(METRIC_CONVERSIONS) ?: this
 }
 
 private fun String.convertToImperial(): String {
-    return convertUnit("kg", "lb", 2.20462) ?: convertUnit("g", "oz", 0.035274)
-        ?: convertUnit("ml", "fl oz", 0.033814)
-        ?: convertUnit("l", "fl oz", 33.814)
-        ?: this
+    return convertMeasurementWith(IMPERIAL_CONVERSIONS) ?: this
 }
 
-private fun String.convertUnit(
-    fromUnit: String,
-    toUnit: String,
-    multiplier: Double
-): String? {
-    val regex = Regex("""^\s*(\d+(?:\.\d+)?)\s+$fromUnit\b(.*)$""", RegexOption.IGNORE_CASE)
-    val match = regex.find(this) ?: return null
-    val amount = match.groupValues[1].toDoubleOrNull() ?: return null
-    val convertedAmount = amount * multiplier
-    val suffix = match.groupValues[2].trim()
-    return "${convertedAmount.formatMeasurementAmount()} $toUnit $suffix".trim()
-}
-
-private fun Double.formatMeasurementAmount(): String {
-    return if (this >= 10) {
-        roundToInt().toString()
-    } else {
-        String.format("%.1f", this).trimEnd('0').trimEnd('.')
+private fun String.convertMeasurementWith(conversions: List<UnitConversion>): String? {
+    val trimmedMeasurement = trim()
+    conversions.forEach { conversion ->
+        val regex = Regex(
+            pattern = """^\s*($AMOUNT_PATTERN)\s*${Regex.escape(conversion.fromUnit)}\.?\b(.*)$""",
+            option = RegexOption.IGNORE_CASE
+        )
+        val match = regex.find(trimmedMeasurement) ?: return@forEach
+        val convertedAmount = match.groupValues[1]
+            .convertAmountExpression(conversion.multiplier, conversion.toUnit)
+            ?: return@forEach
+        val suffix = match.groupValues[2].stripAlternativeMeasurement(conversions).trim()
+        return "$convertedAmount ${conversion.toUnit} $suffix".trim()
     }
+
+    return null
 }
+
+private fun String.convertAmountExpression(multiplier: Double, toUnit: String): String? {
+    val rangeSeparator = Regex("""\s*(?:-|to)\s*""", RegexOption.IGNORE_CASE)
+    val parts = split(rangeSeparator).filter { it.isNotBlank() }
+    if (parts.isEmpty() || parts.size > 2) {
+        return null
+    }
+
+    val convertedParts = parts.map { part ->
+        val amount = part.parseMeasurementAmount() ?: return null
+        (amount * multiplier).formatMeasurementAmount(toUnit)
+    }
+
+    return convertedParts.joinToString("-")
+}
+
+private fun String.parseMeasurementAmount(): Double? {
+    return trim()
+        .split(Regex("""\s+"""))
+        .filter { it.isNotBlank() }
+        .sumOf { amountPart ->
+            amountPart.parseSingleAmount() ?: return null
+        }
+}
+
+private fun String.parseSingleAmount(): Double? {
+    FRACTION_CHARACTERS[this]?.let { return it }
+    toDoubleOrNull()?.let { return it }
+
+    val fractionParts = split("/")
+    if (fractionParts.size == 2) {
+        val numerator = fractionParts[0].toDoubleOrNull()
+        val denominator = fractionParts[1].toDoubleOrNull()
+        if (numerator != null && denominator != null && denominator != 0.0) {
+            return numerator / denominator
+        }
+    }
+
+    return null
+}
+
+private fun String.stripAlternativeMeasurement(conversions: List<UnitConversion>): String {
+    val targetUnits = conversions.map { Regex.escape(it.toUnit) }.joinToString("|")
+    val alternativeMeasurementRegex = Regex(
+        pattern = """\s*\(\s*$AMOUNT_PATTERN\s*(?:$targetUnits)\.?\s*\)""",
+        option = RegexOption.IGNORE_CASE
+    )
+    return replace(alternativeMeasurementRegex, "")
+}
+
+private fun Double.formatMeasurementAmount(unit: String): String {
+    val roundedAmount = when (unit) {
+        "g", "ml" -> {
+            if (this >= 10) {
+                (this / 5).roundToInt() * 5.0
+            } else {
+                (this * 2).roundToInt() / 2.0
+            }
+        }
+        else -> {
+            if (this >= 10) {
+                roundToInt().toDouble()
+            } else {
+                (this * 2).roundToInt() / 2.0
+            }
+        }
+    }
+    return String.format(Locale.US, "%.1f", roundedAmount).trimEnd('0').trimEnd('.')
+}
+
+private data class UnitConversion(
+    val fromUnit: String,
+    val toUnit: String,
+    val multiplier: Double
+)
+
+private const val AMOUNT_PATTERN =
+    """(?:\d+(?:\.\d+)?|\d+/\d+|[¼½¾⅓⅔⅛⅜⅝⅞])(?:\s+(?:\d+/\d+|[¼½¾⅓⅔⅛⅜⅝⅞]))?(?:\s*(?:-|to)\s*(?:\d+(?:\.\d+)?|\d+/\d+|[¼½¾⅓⅔⅛⅜⅝⅞])(?:\s+(?:\d+/\d+|[¼½¾⅓⅔⅛⅜⅝⅞]))?)?"""
+
+private val METRIC_CONVERSIONS = listOf(
+    UnitConversion("fluid ounces", "ml", 29.5735),
+    UnitConversion("fluid ounce", "ml", 29.5735),
+    UnitConversion("fl oz", "ml", 29.5735),
+    UnitConversion("fl. oz", "ml", 29.5735),
+    UnitConversion("tablespoons", "ml", 14.7868),
+    UnitConversion("tablespoon", "ml", 14.7868),
+    UnitConversion("tbsp", "ml", 14.7868),
+    UnitConversion("tbs", "ml", 14.7868),
+    UnitConversion("teaspoons", "ml", 4.92892),
+    UnitConversion("teaspoon", "ml", 4.92892),
+    UnitConversion("tsp", "ml", 4.92892),
+    UnitConversion("cups", "ml", 236.588),
+    UnitConversion("cup", "ml", 236.588),
+    UnitConversion("pounds", "g", 453.592),
+    UnitConversion("pound", "g", 453.592),
+    UnitConversion("lbs", "g", 453.592),
+    UnitConversion("lb", "g", 453.592),
+    UnitConversion("ounces", "g", 28.3495),
+    UnitConversion("ounce", "g", 28.3495),
+    UnitConversion("oz", "g", 28.3495)
+)
+
+private val IMPERIAL_CONVERSIONS = listOf(
+    UnitConversion("kilograms", "lb", 2.20462),
+    UnitConversion("kilogram", "lb", 2.20462),
+    UnitConversion("kg", "lb", 2.20462),
+    UnitConversion("grams", "oz", 0.035274),
+    UnitConversion("gram", "oz", 0.035274),
+    UnitConversion("g", "oz", 0.035274),
+    UnitConversion("milliliters", "fl oz", 0.033814),
+    UnitConversion("millilitres", "fl oz", 0.033814),
+    UnitConversion("milliliter", "fl oz", 0.033814),
+    UnitConversion("millilitre", "fl oz", 0.033814),
+    UnitConversion("ml", "fl oz", 0.033814),
+    UnitConversion("liters", "fl oz", 33.814),
+    UnitConversion("litres", "fl oz", 33.814),
+    UnitConversion("liter", "fl oz", 33.814),
+    UnitConversion("litre", "fl oz", 33.814),
+    UnitConversion("l", "fl oz", 33.814)
+)
+
+private val FRACTION_CHARACTERS = mapOf(
+    "¼" to 0.25,
+    "½" to 0.5,
+    "¾" to 0.75,
+    "⅓" to 1.0 / 3.0,
+    "⅔" to 2.0 / 3.0,
+    "⅛" to 0.125,
+    "⅜" to 0.375,
+    "⅝" to 0.625,
+    "⅞" to 0.875
+)
 
 @Preview(showBackground = true)
 @Composable
