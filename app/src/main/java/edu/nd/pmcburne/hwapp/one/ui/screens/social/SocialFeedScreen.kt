@@ -16,6 +16,7 @@ import androidx.compose.material.icons.automirrored.outlined.ArrowBack
 import androidx.compose.material.icons.filled.AddAPhoto
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Edit
+import androidx.compose.material.icons.filled.Share
 import androidx.compose.material.icons.outlined.FavoriteBorder
 import androidx.compose.material.icons.outlined.Restaurant
 import androidx.compose.material.icons.outlined.Settings
@@ -40,9 +41,11 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import coil.compose.AsyncImage
 import edu.nd.pmcburne.hwapp.one.ui.components.AppTopBar
+import edu.nd.pmcburne.hwapp.one.utils.sharing.ShareUtils
 import java.text.SimpleDateFormat
 import java.util.Locale
 
@@ -59,6 +62,7 @@ fun SocialFeedScreen(
 ) {
     val posts by viewModel.posts.collectAsState()
     var editingPost by remember { mutableStateOf<Post?>(null) }
+    val context = LocalContext.current
 
     Scaffold(
         modifier = modifier,
@@ -102,7 +106,8 @@ fun SocialFeedScreen(
                     post = post,
                     isOwnPost = post.userId == viewModel.currentUserId,
                     onDeleteClick = { viewModel.deletePost(post.id) },
-                    onEditClick = { editingPost = post }
+                    onEditClick = { editingPost = post },
+                    onShareClick = { ShareUtils.sharePost(context, post.caption) }
                 )
             }
             item { Spacer(modifier = Modifier.height(16.dp)) }
@@ -145,7 +150,8 @@ fun PostItem(
     post: Post,
     isOwnPost: Boolean,
     onDeleteClick: () -> Unit,
-    onEditClick: () -> Unit
+    onEditClick: () -> Unit,
+    onShareClick: () -> Unit
 ) {
     Card(
         modifier = Modifier.fillMaxWidth()
@@ -172,8 +178,15 @@ fun PostItem(
                         modifier = Modifier.weight(1f)
                     )
                     
-                    if (isOwnPost) {
-                        Row {
+                    Row {
+                        IconButton(onClick = onShareClick) {
+                            Icon(
+                                imageVector = Icons.Default.Share,
+                                contentDescription = "Share Post",
+                                modifier = Modifier.size(20.dp)
+                            )
+                        }
+                        if (isOwnPost) {
                             IconButton(onClick = onEditClick) {
                                 Icon(
                                     imageVector = Icons.Default.Edit,
