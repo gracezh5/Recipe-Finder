@@ -95,6 +95,7 @@ fun FavoritesScreen(
         topBar = {
             AppTopBar(
                 title = "Favorite Recipes",
+                onLogoClick = onRecipesClick,
                 navigationIcon = {
                     IconButton(onClick = onBackClick) {
                         Icon(

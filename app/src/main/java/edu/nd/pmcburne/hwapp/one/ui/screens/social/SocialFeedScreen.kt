@@ -90,6 +90,7 @@ fun SocialFeedScreen(
         topBar = {
             AppTopBar(
                 title = "Community Dishes",
+                onLogoClick = onRecipesClick,
                 navigationIcon = {
                     IconButton(onClick = onBackClick) {
                         Icon(Icons.AutoMirrored.Outlined.ArrowBack, contentDescription = "Back")

@@ -45,6 +45,7 @@ fun SettingsScreen(
     preferences: RecipePreferences,
     onPreferencesChange: (RecipePreferences) -> Unit,
     onBackClick: () -> Unit,
+    onHomeClick: () -> Unit,
     onLogoutClick: () -> Unit,
     modifier: Modifier = Modifier
 ) {
@@ -57,6 +58,7 @@ fun SettingsScreen(
         topBar = {
             AppTopBar(
                 title = "Settings",
+                onLogoClick = onHomeClick,
                 navigationIcon = {
                     IconButton(onClick = onBackClick) {
                         Icon(
@@ -234,10 +236,10 @@ private fun AccountSettingsPage(
             },
             color = MaterialTheme.colorScheme.onSurfaceVariant
         )
-        Text(
-            text = "If you test Google sign-in on an emulator, use a Google Play image and add a Google account in Android Settings.",
-            color = MaterialTheme.colorScheme.onSurfaceVariant
-        )
+//        Text(
+//            text = "If you test Google sign-in on an emulator, use a Google Play image and add a Google account in Android Settings.",
+//            color = MaterialTheme.colorScheme.onSurfaceVariant
+//        )
         Button(
             onClick = onLogoutClick,
             modifier = Modifier.fillMaxWidth()
@@ -319,6 +321,7 @@ private fun SettingsScreenPreview() {
             preferences = RecipePreferences(),
             onPreferencesChange = {},
             onBackClick = {},
+            onHomeClick = {},
             onLogoutClick = {}
         )
     }
