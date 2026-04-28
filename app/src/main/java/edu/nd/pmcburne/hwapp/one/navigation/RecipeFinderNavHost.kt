@@ -47,6 +47,7 @@ import edu.nd.pmcburne.hwapp.one.ui.screens.settings.RecipePreferencesRepository
 import edu.nd.pmcburne.hwapp.one.ui.screens.settings.SettingsScreen
 import edu.nd.pmcburne.hwapp.one.ui.screens.social.CreatePostScreen
 import edu.nd.pmcburne.hwapp.one.ui.screens.social.SocialFeedScreen
+import edu.nd.pmcburne.hwapp.one.ui.screens.social.SocialRepository
 import edu.nd.pmcburne.hwapp.one.ui.screens.social.SocialViewModel
 import java.net.URLDecoder
 import java.net.URLEncoder
@@ -61,12 +62,17 @@ fun RecipeFinderNavHost() {
     val firebaseAuth = remember { Firebase.auth }
     val scope = rememberCoroutineScope()
     val webClientId = context.getString(R.string.default_web_client_id)
+    
     val preferencesRepository = remember(context) {
         RecipePreferencesRepository(context.applicationContext)
     }
     val favoritesRepository = remember(context) {
         FavoritesRepository(context.applicationContext)
     }
+    val socialRepository = remember(context) {
+        SocialRepository(context.applicationContext)
+    }
+    
     var recipePreferences by remember {
         mutableStateOf(preferencesRepository.loadPreferences())
     }
@@ -271,7 +277,14 @@ fun RecipeFinderNavHost() {
         }
 
         composable(AppDestinations.SOCIAL_FEED) {
-            val viewModel: SocialViewModel = viewModel()
+            val viewModel: SocialViewModel = viewModel(
+                factory = object : ViewModelProvider.Factory {
+                    override fun <T : ViewModel> create(modelClass: Class<T>): T {
+                        @Suppress("UNCHECKED_CAST")
+                        return SocialViewModel(socialRepository) as T
+                    }
+                }
+            )
             SocialFeedScreen(
                 viewModel = viewModel,
                 onCreatePostClick = {
@@ -295,7 +308,14 @@ fun RecipeFinderNavHost() {
         }
 
         composable(AppDestinations.CREATE_POST) {
-            val viewModel: SocialViewModel = viewModel()
+            val viewModel: SocialViewModel = viewModel(
+                factory = object : ViewModelProvider.Factory {
+                    override fun <T : ViewModel> create(modelClass: Class<T>): T {
+                        @Suppress("UNCHECKED_CAST")
+                        return SocialViewModel(socialRepository) as T
+                    }
+                }
+            )
             CreatePostScreen(
                 viewModel = viewModel,
                 onPostCreated = {

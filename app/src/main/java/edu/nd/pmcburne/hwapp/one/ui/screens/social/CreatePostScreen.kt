@@ -29,6 +29,8 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -44,6 +46,7 @@ import androidx.compose.ui.platform.LocalLifecycleOwner
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.concurrent.futures.await
+import androidx.core.content.ContextCompat
 import coil.compose.AsyncImage
 import edu.nd.pmcburne.hwapp.one.ui.components.AppTopBar
 import java.io.File
@@ -70,9 +73,19 @@ fun CreatePostScreen(
     var capturedImageUri by remember { mutableStateOf<Uri?>(null) }
     var caption by remember { mutableStateOf("") }
     val isUploading by viewModel.isUploading.collectAsState()
+    val errorMessage by viewModel.errorMessage.collectAsState()
+    val snackbarHostState = remember { SnackbarHostState() }
+
+    LaunchedEffect(errorMessage) {
+        errorMessage?.let {
+            snackbarHostState.showSnackbar(it)
+            viewModel.clearError()
+        }
+    }
 
     Scaffold(
         modifier = modifier,
+        snackbarHost = { SnackbarHost(snackbarHostState) },
         topBar = {
             AppTopBar(
                 title = "Share your dish",
@@ -198,7 +211,10 @@ fun CameraCaptureView(
                     executor,
                     object : ImageCapture.OnImageSavedCallback {
                         override fun onImageSaved(outputFileResults: ImageCapture.OutputFileResults) {
-                            onImageCaptured(Uri.fromFile(file))
+                            // Ensure the update happens on the Main thread
+                            ContextCompat.getMainExecutor(context).execute {
+                                onImageCaptured(Uri.fromFile(file))
+                            }
                         }
                         override fun onError(exception: ImageCaptureException) {
                             // Handle error
