@@ -130,13 +130,7 @@ fun LoginScreen(
         ) {
             when {
                 uiState.isLoading -> {
-                    Row(
-                        horizontalArrangement = Arrangement.spacedBy(12.dp),
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        CircularProgressIndicator(modifier = Modifier.size(18.dp), strokeWidth = 2.dp)
-                        Text(text = "Loading placeholder")
-                    }
+                    CircularProgressIndicator(modifier = Modifier.size(18.dp), strokeWidth = 2.dp)
                 }
 
                 !uiState.errorMessage.isNullOrBlank() -> {
@@ -146,12 +140,7 @@ fun LoginScreen(
                     )
                 }
 
-                else -> {
-                    Text(
-                        text = "Error text placeholder",
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
-                }
+                else -> Unit
             }
         }
 
