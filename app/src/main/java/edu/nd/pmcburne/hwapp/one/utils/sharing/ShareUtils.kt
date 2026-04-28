@@ -4,9 +4,7 @@ import android.content.Context
 import android.content.Intent
 
 object ShareUtils {
-    private const val APP_LINK = "https://recipefinder.example.com" // Placeholder for real deep link
-
-    /**
+     /**
      * Shares a community post dish with a system share sheet.
      */
     fun sharePost(context: Context, caption: String) {
@@ -15,7 +13,6 @@ object ShareUtils {
             
             "$caption"
             
-            See more on the app: $APP_LINK/social
         """.trimIndent()
 
         launchShareSheet(context, "Check out my dish!", shareMessage)
@@ -28,7 +25,6 @@ object ShareUtils {
         val shareMessage = """
             I found this great recipe for $recipeName on Recipe Finder!
             
-            Check it out here: $APP_LINK/recipe/$recipeId
         """.trimIndent()
 
         launchShareSheet(context, "Great Recipe: $recipeName", shareMessage)
