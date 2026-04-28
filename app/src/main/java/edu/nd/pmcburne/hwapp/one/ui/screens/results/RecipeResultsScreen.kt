@@ -56,6 +56,7 @@ fun RecipeResultsRoute(
     selectedIngredients: List<String>,
     preferences: RecipePreferences,
     onBackClick: () -> Unit,
+    onHomeClick: () -> Unit,
     onRecipeClick: (RecipeSummary) -> Unit,
     modifier: Modifier = Modifier
 ) {
@@ -70,6 +71,7 @@ fun RecipeResultsRoute(
     RecipeResultsScreen(
         uiState = uiState,
         onBackClick = onBackClick,
+        onHomeClick = onHomeClick,
         onRetryClick = viewModel::retry,
         onRecipeClick = onRecipeClick,
         modifier = modifier
@@ -81,6 +83,7 @@ fun RecipeResultsRoute(
 fun RecipeResultsScreen(
     uiState: RecipeResultsUiState,
     onBackClick: () -> Unit,
+    onHomeClick: () -> Unit,
     onRetryClick: () -> Unit,
     onRecipeClick: (RecipeSummary) -> Unit,
     modifier: Modifier = Modifier
@@ -90,6 +93,7 @@ fun RecipeResultsScreen(
         topBar = {
             AppTopBar(
                 title = "Recipe Results",
+                onLogoClick = onHomeClick,
                 navigationIcon = {
                     IconButton(onClick = onBackClick) {
                         Icon(
@@ -345,6 +349,7 @@ private fun RecipeResultsScreenPreview() {
                 )
             ),
             onBackClick = {},
+            onHomeClick = {},
             onRetryClick = {},
             onRecipeClick = {}
         )

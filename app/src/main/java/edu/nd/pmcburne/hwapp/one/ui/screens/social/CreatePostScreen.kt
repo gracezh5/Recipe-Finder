@@ -59,6 +59,7 @@ fun CreatePostScreen(
     viewModel: SocialViewModel,
     onPostCreated: () -> Unit,
     onBackClick: () -> Unit,
+    onHomeClick: () -> Unit,
     modifier: Modifier = Modifier
 ) {
     var hasCameraPermission by remember { mutableStateOf(false) }
@@ -90,6 +91,7 @@ fun CreatePostScreen(
         topBar = {
             AppTopBar(
                 title = "Share your dish",
+                onLogoClick = onHomeClick,
                 navigationIcon = {
                     IconButton(onClick = onBackClick) {
                         Icon(Icons.AutoMirrored.Outlined.ArrowBack, contentDescription = "Back")

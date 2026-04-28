@@ -48,6 +48,7 @@ fun IngredientInputScreen(
     onAddIngredientClick: () -> Unit,
     onRemoveIngredientClick: (String) -> Unit,
     onContinueClick: () -> Unit,
+    onHomeClick: () -> Unit,
     onFavoritesClick: () -> Unit,
     onSettingsClick: () -> Unit,
     onSocialClick: () -> Unit,
@@ -71,6 +72,7 @@ fun IngredientInputScreen(
         topBar = {
             AppTopBar(
                 title = "Recipe Finder",
+                onLogoClick = onHomeClick,
                 actions = {
                     IconButton(onClick = onSocialClick) {
                         Icon(
@@ -100,10 +102,25 @@ fun IngredientInputScreen(
                 .padding(innerPadding)
                 .padding(horizontal = 20.dp, vertical = 16.dp)
         ) {
-            Text(
-                text = "Add Ingredients",
-                style = MaterialTheme.typography.headlineSmall
-            )
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(12.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Text(
+                    text = "Add Ingredients",
+                    modifier = Modifier.weight(1f),
+                    style = MaterialTheme.typography.headlineSmall
+                )
+                Button(onClick = onSocialClick) {
+                    Icon(
+                        imageVector = Icons.Outlined.Groups,
+                        contentDescription = null
+                    )
+                    Spacer(modifier = Modifier.width(8.dp))
+                    Text(text = "Community Posts")
+                }
+            }
 
             Spacer(modifier = Modifier.height(20.dp))
 
@@ -270,6 +287,7 @@ private fun IngredientInputScreenPreview() {
             onAddIngredientClick = {},
             onRemoveIngredientClick = {},
             onContinueClick = {},
+            onHomeClick = {},
             onFavoritesClick = {},
             onSettingsClick = {},
             onSocialClick = {},

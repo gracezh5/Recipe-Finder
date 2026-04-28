@@ -45,6 +45,7 @@ fun SettingsScreen(
     preferences: RecipePreferences,
     onPreferencesChange: (RecipePreferences) -> Unit,
     onBackClick: () -> Unit,
+    onHomeClick: () -> Unit,
     onLogoutClick: () -> Unit,
     modifier: Modifier = Modifier
 ) {
@@ -57,6 +58,7 @@ fun SettingsScreen(
         topBar = {
             AppTopBar(
                 title = "Settings",
+                onLogoClick = onHomeClick,
                 navigationIcon = {
                     IconButton(onClick = onBackClick) {
                         Icon(
@@ -319,6 +321,7 @@ private fun SettingsScreenPreview() {
             preferences = RecipePreferences(),
             onPreferencesChange = {},
             onBackClick = {},
+            onHomeClick = {},
             onLogoutClick = {}
         )
     }

@@ -81,6 +81,12 @@ fun RecipeFinderNavHost() {
     var currentUserId by remember {
         mutableStateOf(firebaseAuth.currentUser?.uid)
     }
+    val navigateToIngredients = {
+        navController.navigate(AppDestinations.INGREDIENTS) {
+            popUpTo(AppDestinations.INGREDIENTS) { inclusive = false }
+            launchSingleTop = true
+        }
+    }
 
     DisposableEffect(firebaseAuth) {
         val authStateListener = FirebaseAuth.AuthStateListener { auth ->
@@ -223,6 +229,7 @@ fun RecipeFinderNavHost() {
                     }
                     navController.navigate(AppDestinations.recipeResultsRoute(encodedIngredients))
                 },
+                onHomeClick = navigateToIngredients,
                 onFavoritesClick = {
                     navController.navigate(AppDestinations.FAVORITES)
                 },
@@ -249,6 +256,7 @@ fun RecipeFinderNavHost() {
                     preferencesRepository.savePreferences(updatedPreferences)
                 },
                 onBackClick = { navController.popBackStack() },
+                onHomeClick = navigateToIngredients,
                 onLogoutClick = {
                     scope.launch {
                         try {
@@ -287,11 +295,7 @@ fun RecipeFinderNavHost() {
                 onSettingsClick = {
                     navController.navigate(AppDestinations.SETTINGS)
                 },
-                onRecipesClick = {
-                    navController.navigate(AppDestinations.INGREDIENTS) {
-                        popUpTo(AppDestinations.INGREDIENTS) { inclusive = true }
-                    }
-                }
+                onRecipesClick = navigateToIngredients
             )
         }
 
@@ -318,11 +322,7 @@ fun RecipeFinderNavHost() {
                 onSettingsClick = {
                     navController.navigate(AppDestinations.SETTINGS)
                 },
-                onRecipesClick = {
-                    navController.navigate(AppDestinations.INGREDIENTS) {
-                        popUpTo(AppDestinations.INGREDIENTS) { inclusive = true }
-                    }
-                }
+                onRecipesClick = navigateToIngredients
             )
         }
 
@@ -342,7 +342,8 @@ fun RecipeFinderNavHost() {
                 },
                 onBackClick = {
                     navController.popBackStack()
-                }
+                },
+                onHomeClick = navigateToIngredients
             )
         }
 
@@ -415,6 +416,7 @@ fun RecipeFinderNavHost() {
                 selectedIngredients = selectedIngredients,
                 preferences = recipePreferences,
                 onBackClick = { navController.popBackStack() },
+                onHomeClick = navigateToIngredients,
                 onRecipeClick = { recipe ->
                     navController.navigate(AppDestinations.recipeDetailsRoute(recipe.id))
                 }
@@ -445,7 +447,8 @@ fun RecipeFinderNavHost() {
                 viewModel = viewModel,
                 mealId = mealId,
                 measurementUnit = recipePreferences.measurementUnit,
-                onBackClick = { navController.popBackStack() }
+                onBackClick = { navController.popBackStack() },
+                onHomeClick = navigateToIngredients
             )
         }
     }

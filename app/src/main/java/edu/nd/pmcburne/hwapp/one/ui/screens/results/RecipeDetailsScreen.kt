@@ -70,6 +70,7 @@ fun RecipeDetailsRoute(
     mealId: String,
     measurementUnit: MeasurementUnit,
     onBackClick: () -> Unit,
+    onHomeClick: () -> Unit,
     modifier: Modifier = Modifier
 ) {
     LaunchedEffect(mealId) {
@@ -83,6 +84,7 @@ fun RecipeDetailsRoute(
         uiState = uiState,
         measurementUnit = measurementUnit,
         onBackClick = onBackClick,
+        onHomeClick = onHomeClick,
         onToggleFavorite = viewModel::toggleFavorite,
         onShareClick = { recipe ->
             ShareUtils.shareRecipe(context, recipe.name, recipe.id)
@@ -98,6 +100,7 @@ fun RecipeDetailsScreen(
     uiState: RecipeDetailsUiState,
     measurementUnit: MeasurementUnit,
     onBackClick: () -> Unit,
+    onHomeClick: () -> Unit,
     onToggleFavorite: () -> Unit,
     onShareClick: (RecipeSummary) -> Unit,
     onRetryClick: () -> Unit,
@@ -108,6 +111,7 @@ fun RecipeDetailsScreen(
         topBar = {
             AppTopBar(
                 title = "Recipe Details",
+                onLogoClick = onHomeClick,
                 navigationIcon = {
                     IconButton(onClick = onBackClick) {
                         Icon(
@@ -547,6 +551,7 @@ private fun RecipeDetailsScreenPreview() {
             ),
             measurementUnit = MeasurementUnit.METRIC,
             onBackClick = {},
+            onHomeClick = {},
             onToggleFavorite = {},
             onShareClick = {},
             onRetryClick = {}

@@ -1,5 +1,6 @@
 package edu.nd.pmcburne.hwapp.one.ui.components
 
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.padding
@@ -18,6 +19,7 @@ import androidx.compose.ui.unit.dp
 fun AppTopBar(
     title: String,
     modifier: Modifier = Modifier,
+    onLogoClick: (() -> Unit)? = null,
     navigationIcon: @Composable (() -> Unit)? = null,
     actions: @Composable () -> Unit = {}
 ) {
@@ -28,7 +30,14 @@ fun AppTopBar(
                 horizontalArrangement = Arrangement.spacedBy(10.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                AppLogo(size = 28.dp)
+                AppLogo(
+                    modifier = if (onLogoClick != null) {
+                        Modifier.clickable(onClick = onLogoClick)
+                    } else {
+                        Modifier
+                    },
+                    size = 28.dp
+                )
                 Text(
                     text = title,
                     style = MaterialTheme.typography.titleLarge
