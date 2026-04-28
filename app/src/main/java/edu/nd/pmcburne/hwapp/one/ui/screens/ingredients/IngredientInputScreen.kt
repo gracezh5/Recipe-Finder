@@ -5,6 +5,7 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.FavoriteBorder
 import androidx.compose.material.icons.outlined.Settings
+import androidx.compose.material.icons.outlined.Groups
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -49,6 +50,7 @@ fun IngredientInputScreen(
     onContinueClick: () -> Unit,
     onFavoritesClick: () -> Unit,
     onSettingsClick: () -> Unit,
+    onSocialClick: () -> Unit,
     onRetryLoadIngredientsClick: () -> Unit = {},
     modifier: Modifier = Modifier
 ) {
@@ -70,6 +72,12 @@ fun IngredientInputScreen(
             AppTopBar(
                 title = "Recipe Finder",
                 actions = {
+                    IconButton(onClick = onSocialClick) {
+                        Icon(
+                            imageVector = Icons.Outlined.Groups,
+                            contentDescription = "Community Feed"
+                        )
+                    }
                     IconButton(onClick = onFavoritesClick) {
                         Icon(
                             imageVector = Icons.Outlined.FavoriteBorder,
@@ -264,6 +272,7 @@ private fun IngredientInputScreenPreview() {
             onContinueClick = {},
             onFavoritesClick = {},
             onSettingsClick = {},
+            onSocialClick = {},
             onRetryLoadIngredientsClick = {}
         )
     }

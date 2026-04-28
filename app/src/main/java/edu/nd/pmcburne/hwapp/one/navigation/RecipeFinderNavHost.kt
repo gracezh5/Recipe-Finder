@@ -45,6 +45,9 @@ import edu.nd.pmcburne.hwapp.one.ui.screens.results.RecipeResultsRoute
 import edu.nd.pmcburne.hwapp.one.ui.screens.results.RecipeResultsViewModel
 import edu.nd.pmcburne.hwapp.one.ui.screens.settings.RecipePreferencesRepository
 import edu.nd.pmcburne.hwapp.one.ui.screens.settings.SettingsScreen
+import edu.nd.pmcburne.hwapp.one.ui.screens.social.CreatePostScreen
+import edu.nd.pmcburne.hwapp.one.ui.screens.social.SocialFeedScreen
+import edu.nd.pmcburne.hwapp.one.ui.screens.social.SocialViewModel
 import java.net.URLDecoder
 import java.net.URLEncoder
 import kotlinx.coroutines.launch
@@ -201,7 +204,10 @@ fun RecipeFinderNavHost() {
                 onSettingsClick = {
                     navController.navigate(AppDestinations.SETTINGS)
                 },
-                onRetryLoadIngredientsClick = viewModel::retryLoadingIngredients
+                onRetryLoadIngredientsClick = viewModel::retryLoadingIngredients,
+                onSocialClick = {
+                    navController.navigate(AppDestinations.SOCIAL_FEED)
+                }
             )
         }
 
@@ -249,6 +255,29 @@ fun RecipeFinderNavHost() {
                 onBackClick = { navController.popBackStack() },
                 onRecipeClick = { recipe ->
                     navController.navigate(AppDestinations.recipeDetailsRoute(recipe.id))
+                }
+            )
+        }
+
+        composable(AppDestinations.SOCIAL_FEED) {
+            val viewModel: SocialViewModel = viewModel()
+            SocialFeedScreen(
+                viewModel = viewModel,
+                onCreatePostClick = {
+                    navController.navigate(AppDestinations.CREATE_POST)
+                }
+            )
+        }
+
+        composable(AppDestinations.CREATE_POST) {
+            val viewModel: SocialViewModel = viewModel()
+            CreatePostScreen(
+                viewModel = viewModel,
+                onPostCreated = {
+                    navController.popBackStack()
+                },
+                onBackClick = {
+                    navController.popBackStack()
                 }
             )
         }

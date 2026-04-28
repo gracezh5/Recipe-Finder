@@ -9,6 +9,11 @@ object AppDestinations {
     const val GOOGLE_SIGN_IN = "google_sign_in"
 
     const val FAVORITES = "favorites"
+
+    const val SOCIAL_FEED = "social_feed"
+
+    const val CREATE_POST = "create_post"
+
     private const val RECIPE_RESULTS_BASE = "recipe_results"
     const val RECIPE_RESULTS_INGREDIENTS_ARG = "ingredients"
     const val RECIPE_RESULTS = "$RECIPE_RESULTS_BASE/{$RECIPE_RESULTS_INGREDIENTS_ARG}"
