@@ -4,6 +4,7 @@ import android.app.Activity
 import android.content.Context
 import android.content.ContextWrapper
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -27,6 +28,7 @@ import androidx.navigation.navArgument
 import com.google.android.libraries.identity.googleid.GetGoogleIdOption
 import com.google.android.libraries.identity.googleid.GoogleIdTokenCredential
 import com.google.firebase.Firebase
+import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.auth.GoogleAuthProvider
 import com.google.firebase.auth.auth
 import edu.nd.pmcburne.hwapp.one.R
@@ -75,6 +77,23 @@ fun RecipeFinderNavHost() {
     
     var recipePreferences by remember {
         mutableStateOf(preferencesRepository.loadPreferences())
+    }
+    var currentUserId by remember {
+        mutableStateOf(firebaseAuth.currentUser?.uid)
+    }
+
+    DisposableEffect(firebaseAuth) {
+        val authStateListener = FirebaseAuth.AuthStateListener { auth ->
+            currentUserId = auth.currentUser?.uid
+        }
+        firebaseAuth.addAuthStateListener(authStateListener)
+        onDispose {
+            firebaseAuth.removeAuthStateListener(authStateListener)
+        }
+    }
+
+    LaunchedEffect(currentUserId) {
+        recipePreferences = preferencesRepository.loadPreferences()
     }
 
     NavHost(

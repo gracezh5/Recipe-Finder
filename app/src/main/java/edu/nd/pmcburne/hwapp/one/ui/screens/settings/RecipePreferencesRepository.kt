@@ -1,14 +1,17 @@
 package edu.nd.pmcburne.hwapp.one.ui.screens.settings
 
 import android.content.Context
+import android.content.SharedPreferences
+import com.google.firebase.auth.FirebaseAuth
 
-class RecipePreferencesRepository(context: Context) {
-    private val sharedPreferences = context.getSharedPreferences(
-        "recipe_preferences",
-        Context.MODE_PRIVATE
-    )
+class RecipePreferencesRepository(private val context: Context) {
+    private fun getPrefs(): SharedPreferences {
+        val userId = FirebaseAuth.getInstance().currentUser?.uid ?: "guest"
+        return context.getSharedPreferences("recipe_preferences_$userId", Context.MODE_PRIVATE)
+    }
 
     fun loadPreferences(): RecipePreferences {
+        val sharedPreferences = getPrefs()
         return RecipePreferences(
             isVegetarian = sharedPreferences.getBoolean(KEY_VEGETARIAN, false),
             isVegan = sharedPreferences.getBoolean(KEY_VEGAN, false),
@@ -27,7 +30,7 @@ class RecipePreferencesRepository(context: Context) {
     }
 
     fun savePreferences(preferences: RecipePreferences) {
-        sharedPreferences.edit()
+        getPrefs().edit()
             .putBoolean(KEY_VEGETARIAN, preferences.isVegetarian)
             .putBoolean(KEY_VEGAN, preferences.isVegan)
             .putBoolean(KEY_PESCATARIAN, preferences.isPescatarian)
