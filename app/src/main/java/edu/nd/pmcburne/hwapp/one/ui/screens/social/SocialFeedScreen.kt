@@ -1,6 +1,10 @@
 package edu.nd.pmcburne.hwapp.one.ui.screens.social
 
+import android.graphics.BitmapFactory
+import android.util.Base64
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -30,6 +34,7 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -40,10 +45,10 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
-import coil.compose.AsyncImage
 import edu.nd.pmcburne.hwapp.one.ui.components.AppTopBar
 import edu.nd.pmcburne.hwapp.one.utils.sharing.ShareUtils
 import java.text.SimpleDateFormat
@@ -157,13 +162,11 @@ fun PostItem(
         modifier = Modifier.fillMaxWidth()
     ) {
         Column {
-            AsyncImage(
-                model = post.imageUrl,
-                contentDescription = null,
+            Base64Image(
+                base64String = post.imageUrl,
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height(300.dp),
-                contentScale = ContentScale.Crop
+                    .height(300.dp)
             )
             Column(modifier = Modifier.padding(12.dp)) {
                 Row(
@@ -219,6 +222,47 @@ fun PostItem(
                 Text(
                     text = formattedDate,
                     style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
+        }
+    }
+}
+
+@Composable
+fun Base64Image(base64String: String, modifier: Modifier = Modifier) {
+    val bitmap = remember(base64String) {
+        try {
+            // Strip the data:image/jpeg;base64, prefix if present
+            val pureBase64 = if (base64String.contains(",")) {
+                base64String.split(",")[1]
+            } else {
+                base64String
+            }
+            val decodedString = Base64.decode(pureBase64, Base64.DEFAULT)
+            BitmapFactory.decodeByteArray(decodedString, 0, decodedString.size)
+        } catch (e: Exception) {
+            null
+        }
+    }
+
+    if (bitmap != null) {
+        Image(
+            bitmap = bitmap.asImageBitmap(),
+            contentDescription = "Community Dish",
+            modifier = modifier,
+            contentScale = ContentScale.Crop
+        )
+    } else {
+        // Fallback placeholder
+        Surface(
+            modifier = modifier,
+            color = MaterialTheme.colorScheme.surfaceVariant
+        ) {
+            Box(contentAlignment = Alignment.Center) {
+                Text(
+                    text = "Image unavailable",
+                    style = MaterialTheme.typography.labelMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
             }
