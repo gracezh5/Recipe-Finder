@@ -17,6 +17,8 @@ import androidx.credentials.CredentialManager
 import androidx.credentials.GetCredentialRequest
 import androidx.credentials.exceptions.GetCredentialException
 import androidx.credentials.exceptions.NoCredentialException
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
@@ -30,6 +32,9 @@ import com.google.firebase.auth.auth
 import edu.nd.pmcburne.hwapp.one.R
 import edu.nd.pmcburne.hwapp.one.ui.screens.createaccount.CreateAccountScreen
 import edu.nd.pmcburne.hwapp.one.ui.screens.createaccount.CreateAccountViewModel
+import edu.nd.pmcburne.hwapp.one.ui.screens.favorites.FavoritesRepository
+import edu.nd.pmcburne.hwapp.one.ui.screens.favorites.FavoritesRoute
+import edu.nd.pmcburne.hwapp.one.ui.screens.favorites.FavoritesViewModel
 import edu.nd.pmcburne.hwapp.one.ui.screens.ingredients.IngredientInputScreen
 import edu.nd.pmcburne.hwapp.one.ui.screens.ingredients.IngredientInputViewModel
 import edu.nd.pmcburne.hwapp.one.ui.screens.login.LoginScreen
@@ -55,6 +60,9 @@ fun RecipeFinderNavHost() {
     val webClientId = context.getString(R.string.default_web_client_id)
     val preferencesRepository = remember(context) {
         RecipePreferencesRepository(context.applicationContext)
+    }
+    val favoritesRepository = remember(context) {
+        FavoritesRepository(context.applicationContext)
     }
     var recipePreferences by remember {
         mutableStateOf(preferencesRepository.loadPreferences())
@@ -188,7 +196,7 @@ fun RecipeFinderNavHost() {
                     navController.navigate(AppDestinations.recipeResultsRoute(encodedIngredients))
                 },
                 onFavoritesClick = {
-                    // TODO: Replace with favorites screen when it is implemented.
+                    navController.navigate(AppDestinations.FAVORITES)
                 },
                 onSettingsClick = {
                     navController.navigate(AppDestinations.SETTINGS)
@@ -223,6 +231,24 @@ fun RecipeFinderNavHost() {
                             }
                         }
                     }
+                }
+            )
+        }
+
+        composable(AppDestinations.FAVORITES) {
+            val viewModel: FavoritesViewModel = viewModel(
+                factory = object : ViewModelProvider.Factory {
+                    override fun <T : ViewModel> create(modelClass: Class<T>): T {
+                        @Suppress("UNCHECKED_CAST")
+                        return FavoritesViewModel(favoritesRepository) as T
+                    }
+                }
+            )
+            FavoritesRoute(
+                viewModel = viewModel,
+                onBackClick = { navController.popBackStack() },
+                onRecipeClick = { recipe ->
+                    navController.navigate(AppDestinations.recipeDetailsRoute(recipe.id))
                 }
             )
         }
@@ -310,7 +336,14 @@ fun RecipeFinderNavHost() {
                 }
             )
         ) { backStackEntry ->
-            val viewModel: RecipeDetailsViewModel = viewModel()
+            val viewModel: RecipeDetailsViewModel = viewModel(
+                factory = object : ViewModelProvider.Factory {
+                    override fun <T : ViewModel> create(modelClass: Class<T>): T {
+                        @Suppress("UNCHECKED_CAST")
+                        return RecipeDetailsViewModel(favoritesRepository = favoritesRepository) as T
+                    }
+                }
+            )
             val mealId = backStackEntry.arguments
                 ?.getString(AppDestinations.RECIPE_DETAILS_ID_ARG)
                 .orEmpty()
