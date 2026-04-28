@@ -1,19 +1,23 @@
 package edu.nd.pmcburne.hwapp.one.ui.screens.favorites
 
 import android.content.Context
+import android.content.SharedPreferences
+import com.google.firebase.auth.FirebaseAuth
 import edu.nd.pmcburne.hwapp.one.ui.screens.results.RecipeIngredient
 import edu.nd.pmcburne.hwapp.one.ui.screens.results.RecipeSummary
 import org.json.JSONArray
 import org.json.JSONObject
 
-class FavoritesRepository(context: Context) {
-    private val sharedPreferences = context.getSharedPreferences(
-        "favorite_recipes",
-        Context.MODE_PRIVATE
-    )
+class FavoritesRepository(private val context: Context) {
+    
+    private fun getPrefs(): SharedPreferences {
+        // Use the Firebase UID to create a unique storage file for each user
+        val userId = FirebaseAuth.getInstance().currentUser?.uid ?: "guest"
+        return context.getSharedPreferences("favorite_recipes_$userId", Context.MODE_PRIVATE)
+    }
 
     fun getFavorites(): List<RecipeSummary> {
-        val favoritesJson = sharedPreferences.getString(KEY_FAVORITES, "[]") ?: "[]"
+        val favoritesJson = getPrefs().getString(KEY_FAVORITES, "[]") ?: "[]"
         val jsonArray = JSONArray(favoritesJson)
         val favorites = mutableListOf<RecipeSummary>()
         for (i in 0 until jsonArray.length()) {
@@ -47,7 +51,7 @@ class FavoritesRepository(context: Context) {
         favorites.forEach { recipe ->
             jsonArray.put(recipe.toJson())
         }
-        sharedPreferences.edit()
+        getPrefs().edit()
             .putString(KEY_FAVORITES, jsonArray.toString())
             .apply()
     }
