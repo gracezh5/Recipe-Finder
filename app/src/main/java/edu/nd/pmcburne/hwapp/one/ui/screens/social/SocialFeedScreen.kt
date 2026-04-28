@@ -2,30 +2,42 @@ package edu.nd.pmcburne.hwapp.one.ui.screens.social
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.ArrowBack
 import androidx.compose.material.icons.filled.AddAPhoto
+import androidx.compose.material.icons.filled.Delete
+import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.outlined.FavoriteBorder
 import androidx.compose.material.icons.outlined.Restaurant
 import androidx.compose.material.icons.outlined.Settings
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.unit.dp
@@ -46,6 +58,7 @@ fun SocialFeedScreen(
     modifier: Modifier = Modifier
 ) {
     val posts by viewModel.posts.collectAsState()
+    var editingPost by remember { mutableStateOf<Post?>(null) }
 
     Scaffold(
         modifier = modifier,
@@ -84,16 +97,56 @@ fun SocialFeedScreen(
             verticalArrangement = Arrangement.spacedBy(16.dp)
         ) {
             item { Spacer(modifier = Modifier.height(8.dp)) }
-            items(posts) { post ->
-                PostItem(post = post)
+            items(posts, key = { it.id }) { post ->
+                PostItem(
+                    post = post,
+                    isOwnPost = post.userId == viewModel.currentUserId,
+                    onDeleteClick = { viewModel.deletePost(post.id) },
+                    onEditClick = { editingPost = post }
+                )
             }
             item { Spacer(modifier = Modifier.height(16.dp)) }
+        }
+
+        // Edit Caption Dialog
+        editingPost?.let { post ->
+            var newCaption by remember { mutableStateOf(post.caption) }
+            AlertDialog(
+                onDismissRequest = { editingPost = null },
+                title = { Text("Edit Caption") },
+                text = {
+                    OutlinedTextField(
+                        value = newCaption,
+                        onValueChange = { newCaption = it },
+                        label = { Text("Caption") },
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                },
+                confirmButton = {
+                    Button(onClick = {
+                        viewModel.updateCaption(post.id, newCaption)
+                        editingPost = null
+                    }) {
+                        Text("Save")
+                    }
+                },
+                dismissButton = {
+                    TextButton(onClick = { editingPost = null }) {
+                        Text("Cancel")
+                    }
+                }
+            )
         }
     }
 }
 
 @Composable
-fun PostItem(post: Post) {
+fun PostItem(
+    post: Post,
+    isOwnPost: Boolean,
+    onDeleteClick: () -> Unit,
+    onEditClick: () -> Unit
+) {
     Card(
         modifier = Modifier.fillMaxWidth()
     ) {
@@ -107,11 +160,39 @@ fun PostItem(post: Post) {
                 contentScale = ContentScale.Crop
             )
             Column(modifier = Modifier.padding(12.dp)) {
-                Text(
-                    text = post.userEmail,
-                    style = MaterialTheme.typography.labelLarge,
-                    color = MaterialTheme.colorScheme.primary
-                )
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Text(
+                        text = post.userEmail,
+                        style = MaterialTheme.typography.labelLarge,
+                        color = MaterialTheme.colorScheme.primary,
+                        modifier = Modifier.weight(1f)
+                    )
+                    
+                    if (isOwnPost) {
+                        Row {
+                            IconButton(onClick = onEditClick) {
+                                Icon(
+                                    imageVector = Icons.Default.Edit,
+                                    contentDescription = "Edit Post",
+                                    modifier = Modifier.size(20.dp)
+                                )
+                            }
+                            IconButton(onClick = onDeleteClick) {
+                                Icon(
+                                    imageVector = Icons.Default.Delete,
+                                    contentDescription = "Delete Post",
+                                    modifier = Modifier.size(20.dp),
+                                    tint = MaterialTheme.colorScheme.error
+                                )
+                            }
+                        }
+                    }
+                }
+                
                 if (post.caption.isNotBlank()) {
                     Text(
                         text = post.caption,
@@ -119,6 +200,7 @@ fun PostItem(post: Post) {
                         modifier = Modifier.padding(vertical = 4.dp)
                     )
                 }
+
                 val date = post.timestamp.toDate()
                 val formattedDate = SimpleDateFormat("MMM dd, yyyy HH:mm", Locale.getDefault()).format(date)
                 Text(

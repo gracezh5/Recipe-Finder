@@ -16,6 +16,8 @@ class SocialViewModel(
     val posts: StateFlow<List<Post>> = repository.getPosts()
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
 
+    val currentUserId: String? = repository.getCurrentUserId()
+
     private val _isUploading = MutableStateFlow(false)
     val isUploading = _isUploading.asStateFlow()
 
@@ -33,6 +35,26 @@ class SocialViewModel(
                 _errorMessage.value = "Upload failed: ${e.localizedMessage ?: "Unknown error"}. Firestore rules might be blocking the save."
             } finally {
                 _isUploading.value = false
+            }
+        }
+    }
+
+    fun deletePost(postId: String) {
+        viewModelScope.launch {
+            try {
+                repository.deletePost(postId)
+            } catch (e: Exception) {
+                _errorMessage.value = "Delete failed: ${e.localizedMessage}"
+            }
+        }
+    }
+
+    fun updateCaption(postId: String, newCaption: String) {
+        viewModelScope.launch {
+            try {
+                repository.updatePostCaption(postId, newCaption)
+            } catch (e: Exception) {
+                _errorMessage.value = "Update failed: ${e.localizedMessage}"
             }
         }
     }

@@ -22,6 +22,8 @@ class SocialRepository(
     private val auth: FirebaseAuth = FirebaseAuth.getInstance(),
     private val firestore: FirebaseFirestore = FirebaseFirestore.getInstance()
 ) {
+    fun getCurrentUserId(): String? = auth.currentUser?.uid
+
     fun getPosts(): Flow<List<Post>> = callbackFlow {
         val subscription = firestore.collection("posts")
             .orderBy("timestamp", Query.Direction.DESCENDING)
@@ -42,7 +44,6 @@ class SocialRepository(
     suspend fun uploadPost(imageUri: Uri, caption: String) = withContext(Dispatchers.IO) {
         val user = auth.currentUser ?: throw IllegalStateException("User not logged in")
         
-        // 1. Load and Compress Image
         val base64Image = try {
             compressAndEncodeImage(imageUri)
         } catch (e: Exception) {
@@ -50,7 +51,6 @@ class SocialRepository(
             throw Exception("Failed to process image: ${e.localizedMessage}")
         }
 
-        // 2. Create Post Object (imageUrl now stores the Base64 data URI)
         val post = Post(
             userId = user.uid,
             userEmail = user.email ?: "Anonymous",
@@ -58,14 +58,20 @@ class SocialRepository(
             caption = caption
         )
 
-        // 3. Save to Firestore
         try {
             firestore.collection("posts").add(post).await()
-            Log.d("SocialRepository", "Post successfully uploaded to Firestore")
         } catch (e: Exception) {
             Log.e("SocialRepository", "Firestore write failed", e)
             throw e
         }
+    }
+
+    suspend fun deletePost(postId: String) {
+        firestore.collection("posts").document(postId).delete().await()
+    }
+
+    suspend fun updatePostCaption(postId: String, newCaption: String) {
+        firestore.collection("posts").document(postId).update("caption", newCaption).await()
     }
 
     private fun compressAndEncodeImage(uri: Uri): String {
@@ -75,18 +81,15 @@ class SocialRepository(
 
         if (originalBitmap == null) throw Exception("Could not decode image")
 
-        // Resize to max 600px width (plenty for social feed, very safe for 1MB limit)
         val ratio = originalBitmap.width.toFloat() / originalBitmap.height.toFloat()
         val targetWidth = 600
         val targetHeight = (targetWidth / ratio).toInt()
         val resizedBitmap = Bitmap.createScaledBitmap(originalBitmap, targetWidth, targetHeight, true)
 
         val outputStream = ByteArrayOutputStream()
-        // Compress to 60% quality JPEG for minimum size
         resizedBitmap.compress(Bitmap.CompressFormat.JPEG, 60, outputStream)
         val byteArray = outputStream.toByteArray()
         
-        // Use NO_WRAP to prevent newlines in the Base64 string
         return Base64.encodeToString(byteArray, Base64.NO_WRAP)
     }
 }
