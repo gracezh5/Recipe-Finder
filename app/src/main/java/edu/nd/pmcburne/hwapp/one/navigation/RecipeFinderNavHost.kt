@@ -255,6 +255,17 @@ fun RecipeFinderNavHost() {
                 onBackClick = { navController.popBackStack() },
                 onRecipeClick = { recipe ->
                     navController.navigate(AppDestinations.recipeDetailsRoute(recipe.id))
+                },
+                onSocialClick = {
+                    navController.navigate(AppDestinations.SOCIAL_FEED)
+                },
+                onSettingsClick = {
+                    navController.navigate(AppDestinations.SETTINGS)
+                },
+                onRecipesClick = {
+                    navController.navigate(AppDestinations.INGREDIENTS) {
+                        popUpTo(AppDestinations.INGREDIENTS) { inclusive = true }
+                    }
                 }
             )
         }
@@ -265,6 +276,20 @@ fun RecipeFinderNavHost() {
                 viewModel = viewModel,
                 onCreatePostClick = {
                     navController.navigate(AppDestinations.CREATE_POST)
+                },
+                onBackClick = {
+                    navController.popBackStack()
+                },
+                onFavoritesClick = {
+                    navController.navigate(AppDestinations.FAVORITES)
+                },
+                onSettingsClick = {
+                    navController.navigate(AppDestinations.SETTINGS)
+                },
+                onRecipesClick = {
+                    navController.navigate(AppDestinations.INGREDIENTS) {
+                        popUpTo(AppDestinations.INGREDIENTS) { inclusive = true }
+                    }
                 }
             )
         }

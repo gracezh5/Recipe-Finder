@@ -2,7 +2,6 @@ package edu.nd.pmcburne.hwapp.one.ui.screens.social
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -11,11 +10,16 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.outlined.ArrowBack
 import androidx.compose.material.icons.filled.AddAPhoto
+import androidx.compose.material.icons.outlined.FavoriteBorder
+import androidx.compose.material.icons.outlined.Restaurant
+import androidx.compose.material.icons.outlined.Settings
 import androidx.compose.material3.Card
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
@@ -35,6 +39,10 @@ import java.util.Locale
 fun SocialFeedScreen(
     viewModel: SocialViewModel,
     onCreatePostClick: () -> Unit,
+    onBackClick: () -> Unit,
+    onFavoritesClick: () -> Unit,
+    onSettingsClick: () -> Unit,
+    onRecipesClick: () -> Unit,
     modifier: Modifier = Modifier
 ) {
     val posts by viewModel.posts.collectAsState()
@@ -42,7 +50,25 @@ fun SocialFeedScreen(
     Scaffold(
         modifier = modifier,
         topBar = {
-            AppTopBar(title = "Community Dishes")
+            AppTopBar(
+                title = "Community Dishes",
+                navigationIcon = {
+                    IconButton(onClick = onBackClick) {
+                        Icon(Icons.AutoMirrored.Outlined.ArrowBack, contentDescription = "Back")
+                    }
+                },
+                actions = {
+                    IconButton(onClick = onRecipesClick) {
+                        Icon(Icons.Outlined.Restaurant, contentDescription = "Recipes")
+                    }
+                    IconButton(onClick = onFavoritesClick) {
+                        Icon(Icons.Outlined.FavoriteBorder, contentDescription = "Favorites")
+                    }
+                    IconButton(onClick = onSettingsClick) {
+                        Icon(Icons.Outlined.Settings, contentDescription = "Settings")
+                    }
+                }
+            )
         },
         floatingActionButton = {
             FloatingActionButton(onClick = onCreatePostClick) {

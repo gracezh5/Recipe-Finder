@@ -18,6 +18,9 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.ArrowBack
 import androidx.compose.material.icons.outlined.Delete
+import androidx.compose.material.icons.outlined.Groups
+import androidx.compose.material.icons.outlined.Restaurant
+import androidx.compose.material.icons.outlined.Settings
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
@@ -53,6 +56,9 @@ fun FavoritesRoute(
     viewModel: FavoritesViewModel,
     onBackClick: () -> Unit,
     onRecipeClick: (RecipeSummary) -> Unit,
+    onSocialClick: () -> Unit,
+    onSettingsClick: () -> Unit,
+    onRecipesClick: () -> Unit,
     modifier: Modifier = Modifier
 ) {
     LaunchedEffect(Unit) {
@@ -65,6 +71,9 @@ fun FavoritesRoute(
         onBackClick = onBackClick,
         onRecipeClick = onRecipeClick,
         onRemoveFavorite = viewModel::removeFavorite,
+        onSocialClick = onSocialClick,
+        onSettingsClick = onSettingsClick,
+        onRecipesClick = onRecipesClick,
         modifier = modifier
     )
 }
@@ -76,6 +85,9 @@ fun FavoritesScreen(
     onBackClick: () -> Unit,
     onRecipeClick: (RecipeSummary) -> Unit,
     onRemoveFavorite: (String) -> Unit,
+    onSocialClick: () -> Unit,
+    onSettingsClick: () -> Unit,
+    onRecipesClick: () -> Unit,
     modifier: Modifier = Modifier
 ) {
     Scaffold(
@@ -89,6 +101,17 @@ fun FavoritesScreen(
                             imageVector = Icons.AutoMirrored.Outlined.ArrowBack,
                             contentDescription = "Back"
                         )
+                    }
+                },
+                actions = {
+                    IconButton(onClick = onRecipesClick) {
+                        Icon(Icons.Outlined.Restaurant, contentDescription = "Recipes")
+                    }
+                    IconButton(onClick = onSocialClick) {
+                        Icon(Icons.Outlined.Groups, contentDescription = "Community Feed")
+                    }
+                    IconButton(onClick = onSettingsClick) {
+                        Icon(Icons.Outlined.Settings, contentDescription = "Settings")
                     }
                 }
             )
