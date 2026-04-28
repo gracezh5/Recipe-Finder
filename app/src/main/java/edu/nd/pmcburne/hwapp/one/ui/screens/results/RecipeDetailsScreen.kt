@@ -20,8 +20,13 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.ArrowBack
+import androidx.compose.material.icons.filled.Category
 import androidx.compose.material.icons.filled.Favorite
+import androidx.compose.material.icons.filled.Public
+import androidx.compose.material.icons.filled.Share
 import androidx.compose.material.icons.outlined.FavoriteBorder
+import androidx.compose.material3.AssistChip
+import androidx.compose.material3.AssistChipDefaults
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
@@ -32,6 +37,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Surface
 import androidx.compose.material3.SuggestionChip
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -41,7 +47,10 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
@@ -51,6 +60,7 @@ import coil.compose.AsyncImage
 import edu.nd.pmcburne.hwapp.one.ui.components.AppTopBar
 import edu.nd.pmcburne.hwapp.one.ui.screens.settings.MeasurementUnit
 import edu.nd.pmcburne.hwapp.one.ui.theme.HWStarterRepoTheme
+import edu.nd.pmcburne.hwapp.one.utils.sharing.ShareUtils
 import kotlin.math.roundToInt
 
 @Composable
@@ -65,12 +75,17 @@ fun RecipeDetailsRoute(
         viewModel.loadRecipe(mealId)
     }
 
+    val context = LocalContext.current
     val uiState by viewModel.uiState.collectAsState()
+    
     RecipeDetailsScreen(
         uiState = uiState,
         measurementUnit = measurementUnit,
         onBackClick = onBackClick,
         onToggleFavorite = viewModel::toggleFavorite,
+        onShareClick = { recipe ->
+            ShareUtils.shareRecipe(context, recipe.name, recipe.id)
+        },
         onRetryClick = viewModel::retry,
         modifier = modifier
     )
@@ -83,6 +98,7 @@ fun RecipeDetailsScreen(
     measurementUnit: MeasurementUnit,
     onBackClick: () -> Unit,
     onToggleFavorite: () -> Unit,
+    onShareClick: (RecipeSummary) -> Unit,
     onRetryClick: () -> Unit,
     modifier: Modifier = Modifier
 ) {
@@ -101,6 +117,12 @@ fun RecipeDetailsScreen(
                 },
                 actions = {
                     if (uiState.recipe != null) {
+                        IconButton(onClick = { onShareClick(uiState.recipe) }) {
+                            Icon(
+                                imageVector = Icons.Default.Share,
+                                contentDescription = "Share recipe"
+                            )
+                        }
                         IconButton(onClick = onToggleFavorite) {
                             Icon(
                                 imageVector = if (uiState.isFavorite) Icons.Filled.Favorite else Icons.Outlined.FavoriteBorder,
@@ -169,36 +191,45 @@ private fun RecipeDetailsContent(
         modifier = modifier,
         verticalArrangement = Arrangement.spacedBy(16.dp)
     ) {
-        // Recipe Image
+        // --- Recipe Header Image ---
         if (recipe.thumbnailUrl.isNotBlank()) {
             AsyncImage(
                 model = recipe.thumbnailUrl,
                 contentDescription = recipe.name,
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height(240.dp)
-                    .clip(RoundedCornerShape(16.dp)),
+                    .height(260.dp)
+                    .clip(RoundedCornerShape(24.dp)),
                 contentScale = ContentScale.Crop
             )
         }
 
+        // --- Recipe Title ---
         Text(
             text = recipe.name,
             style = MaterialTheme.typography.headlineMedium,
-            fontWeight = FontWeight.Bold,
-            maxLines = 3,
-            overflow = TextOverflow.Ellipsis
+            fontWeight = FontWeight.ExtraBold,
+            color = MaterialTheme.colorScheme.onSurface
         )
 
-        Text(
-            text = listOf(recipe.category, recipe.area, recipe.inferredDifficulty)
-                .filter { it.isNotBlank() && it.lowercase() != "null" }
-                .joinToString(" • "),
-            color = MaterialTheme.colorScheme.primary,
-            style = MaterialTheme.typography.labelLarge,
-            fontWeight = FontWeight.SemiBold
-        )
+        // --- Info Chips (Category, Area, Difficulty) ---
+        FlowRow(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
+            if (recipe.category.isNotBlank() && recipe.category.lowercase() != "null") {
+                InfoChip(icon = Icons.Default.Category, label = recipe.category)
+            }
+            if (recipe.area.isNotBlank() && recipe.area.lowercase() != "null") {
+                InfoChip(icon = Icons.Default.Public, label = recipe.area)
+            }
+            if (recipe.inferredDifficulty.isNotBlank()) {
+                DifficultyBadge(difficulty = recipe.inferredDifficulty)
+            }
+        }
 
+        // --- Tags ---
         val filteredTags = recipe.tags.filter { it.isNotBlank() && it.lowercase() != "null" }
         if (filteredTags.isNotEmpty()) {
             FlowRow(
@@ -208,70 +239,115 @@ private fun RecipeDetailsContent(
                 filteredTags.forEach { tag ->
                     SuggestionChip(
                         onClick = { },
-                        label = { Text(tag) }
+                        label = { Text(tag, style = MaterialTheme.typography.labelSmall) },
+                        shape = RoundedCornerShape(16.dp)
                     )
                 }
             }
         }
 
-        HorizontalDivider(modifier = Modifier.padding(vertical = 8.dp))
+        HorizontalDivider(modifier = Modifier.padding(vertical = 8.dp), thickness = 0.5.dp)
 
-        // Ingredients Section in a Card
-        Card(
-            modifier = Modifier.fillMaxWidth(),
-            colors = CardDefaults.cardColors(
-                containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.3f)
-            ),
-            shape = RoundedCornerShape(16.dp)
-        ) {
-            Column(modifier = Modifier.padding(16.dp)) {
-                Text(
-                    text = "Ingredients (${measurementUnit.label})",
-                    style = MaterialTheme.typography.titleLarge,
-                    fontWeight = FontWeight.Bold
-                )
-                Spacer(modifier = Modifier.height(12.dp))
+        // --- Ingredients Card ---
+        SectionCard(title = "Ingredients (${measurementUnit.label})") {
+            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 recipe.ingredients.forEach { ingredient ->
-                    Row(
-                        modifier = Modifier.padding(vertical = 4.dp),
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
                         Box(
                             modifier = Modifier
-                                .size(6.dp)
+                                .size(8.dp)
                                 .clip(CircleShape)
-                                .background(MaterialTheme.colorScheme.primary)
+                                .background(MaterialTheme.colorScheme.primary.copy(alpha = 0.6f))
                         )
                         Spacer(modifier = Modifier.width(12.dp))
                         Text(
                             text = "${ingredient.measurement.convertMeasurement(measurementUnit)} ${ingredient.name}".trim(),
-                            style = MaterialTheme.typography.bodyLarge
+                            style = MaterialTheme.typography.bodyLarge,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
                     }
                 }
             }
         }
 
-        // Instructions Section in a Card
-        Card(
-            modifier = Modifier.fillMaxWidth(),
-            shape = RoundedCornerShape(16.dp),
-            elevation = CardDefaults.cardElevation(defaultElevation = 2.dp)
-        ) {
-            Column(modifier = Modifier.padding(16.dp)) {
-                Text(
-                    text = "Instructions",
-                    style = MaterialTheme.typography.titleLarge,
-                    fontWeight = FontWeight.Bold
-                )
-                Spacer(modifier = Modifier.height(12.dp))
-                Text(
-                    text = recipe.instructions.ifBlank { "No instructions available." },
-                    style = MaterialTheme.typography.bodyLarge,
-                    lineHeight = 24.sp
-                )
-            }
+        // --- Instructions Card ---
+        SectionCard(title = "Preparation Steps") {
+            Text(
+                text = recipe.instructions.ifBlank { "No instructions available." },
+                style = MaterialTheme.typography.bodyLarge,
+                lineHeight = 26.sp,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
         }
+        
+        Spacer(modifier = Modifier.height(24.dp))
+    }
+}
+
+@Composable
+private fun SectionCard(title: String, content: @Composable () -> Unit) {
+    Card(
+        modifier = Modifier.fillMaxWidth(),
+        colors = CardDefaults.cardColors(
+            containerColor = MaterialTheme.colorScheme.surface
+        ),
+        shape = RoundedCornerShape(20.dp),
+        border = androidx.compose.foundation.BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f))
+    ) {
+        Column(modifier = Modifier.padding(20.dp)) {
+            Text(
+                text = title,
+                style = MaterialTheme.typography.titleLarge,
+                fontWeight = FontWeight.Bold,
+                color = MaterialTheme.colorScheme.primary
+            )
+            Spacer(modifier = Modifier.height(16.dp))
+            content()
+        }
+    }
+}
+
+@Composable
+private fun InfoChip(icon: ImageVector, label: String) {
+    AssistChip(
+        onClick = { },
+        label = { Text(label) },
+        leadingIcon = { Icon(icon, contentDescription = null, modifier = Modifier.size(18.dp)) },
+        colors = AssistChipDefaults.assistChipColors(
+            labelColor = MaterialTheme.colorScheme.onSurfaceVariant,
+            leadingIconContentColor = MaterialTheme.colorScheme.primary
+        ),
+        border = AssistChipDefaults.assistChipBorder(enabled = false),
+        shape = RoundedCornerShape(12.dp)
+    )
+}
+
+@Composable
+private fun DifficultyBadge(difficulty: String) {
+    val backgroundColor = when (difficulty.lowercase()) {
+        "easy" -> Color(0xFFE8F5E9)
+        "medium" -> Color(0xFFFFF3E0)
+        "hard" -> Color(0xFFFFEBEE)
+        else -> MaterialTheme.colorScheme.surfaceVariant
+    }
+    val textColor = when (difficulty.lowercase()) {
+        "easy" -> Color(0xFF2E7D32)
+        "medium" -> Color(0xFFEF6C00)
+        "hard" -> Color(0xFFC62828)
+        else -> MaterialTheme.colorScheme.onSurfaceVariant
+    }
+
+    Surface(
+        color = backgroundColor,
+        shape = RoundedCornerShape(12.dp)
+    ) {
+        Text(
+            text = difficulty,
+            modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
+            style = MaterialTheme.typography.labelLarge,
+            fontWeight = FontWeight.Bold,
+            color = textColor
+        )
     }
 }
 
@@ -336,6 +412,7 @@ private fun RecipeDetailsScreenPreview() {
                     category = "Chicken",
                     area = "Japanese",
                     inferredDifficulty = "Medium",
+                    tags = listOf("Healthy", "Quick"),
                     ingredients = listOf(
                         RecipeIngredient("Chicken", "1 lb"),
                         RecipeIngredient("Rice", "2 cups")
@@ -347,6 +424,7 @@ private fun RecipeDetailsScreenPreview() {
             measurementUnit = MeasurementUnit.METRIC,
             onBackClick = {},
             onToggleFavorite = {},
+            onShareClick = {},
             onRetryClick = {}
         )
     }

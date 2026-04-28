@@ -22,7 +22,10 @@ class SocialViewModel(
     val isUploading = _isUploading.asStateFlow()
 
     private val _errorMessage = MutableStateFlow<String?>(null)
+
     val errorMessage = _errorMessage.asStateFlow()
+
+    private val commentFlows = mutableMapOf<String, StateFlow<List<Comment>>>()
 
     fun uploadPost(imageUri: Uri, caption: String, onSuccess: () -> Unit) {
         viewModelScope.launch {
@@ -55,6 +58,50 @@ class SocialViewModel(
                 repository.updatePostCaption(postId, newCaption)
             } catch (e: Exception) {
                 _errorMessage.value = "Update failed: ${e.localizedMessage}"
+            }
+        }
+    }
+
+    // --- Likes ---
+    fun toggleLike(postId: String) {
+        viewModelScope.launch {
+            try {
+                repository.toggleLike(postId)
+            } catch (e: Exception) {
+                _errorMessage.value = "Like failed: ${e.localizedMessage}"
+            }
+        }
+    }
+
+    // --- Comments ---
+    fun getComments(postId: String): StateFlow<List<Comment>> {
+        return commentFlows.getOrPut(postId) {
+            repository.getComments(postId)
+                .stateIn(
+                    viewModelScope,
+                    SharingStarted.Eagerly,
+                    emptyList()
+                )
+        }
+    }
+
+    fun addComment(postId: String, text: String) {
+        if (text.isBlank()) return
+        viewModelScope.launch {
+            try {
+                repository.addComment(postId, text)
+            } catch (e: Exception) {
+                _errorMessage.value = "Failed to add comment: ${e.localizedMessage}"
+            }
+        }
+    }
+
+    fun deleteComment(postId: String, commentId: String) {
+        viewModelScope.launch {
+            try {
+                repository.deleteComment(postId, commentId)
+            } catch (e: Exception) {
+                _errorMessage.value = "Failed to delete comment: ${e.localizedMessage}"
             }
         }
     }

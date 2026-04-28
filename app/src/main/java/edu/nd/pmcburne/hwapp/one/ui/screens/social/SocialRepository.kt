@@ -9,6 +9,7 @@ import android.util.Base64
 import android.util.Log
 import androidx.exifinterface.media.ExifInterface
 import com.google.firebase.auth.FirebaseAuth
+import com.google.firebase.firestore.FieldValue
 import com.google.firebase.firestore.FirebaseFirestore
 import com.google.firebase.firestore.Query
 import kotlinx.coroutines.Dispatchers
@@ -25,6 +26,7 @@ class SocialRepository(
     private val firestore: FirebaseFirestore = FirebaseFirestore.getInstance()
 ) {
     fun getCurrentUserId(): String? = auth.currentUser?.uid
+    fun getCurrentUserEmail(): String? = auth.currentUser?.email
 
     fun getPosts(): Flow<List<Post>> = callbackFlow {
         val subscription = firestore.collection("posts")
@@ -57,7 +59,8 @@ class SocialRepository(
             userId = user.uid,
             userEmail = user.email ?: "Anonymous",
             imageUrl = "data:image/jpeg;base64,$base64Image",
-            caption = caption
+            caption = caption,
+            likedBy = emptyList()
         )
 
         try {
@@ -76,6 +79,64 @@ class SocialRepository(
         firestore.collection("posts").document(postId).update("caption", newCaption).await()
     }
 
+    // --- Likes ---
+    suspend fun toggleLike(postId: String) {
+        val userId = getCurrentUserId() ?: return
+        val postRef = firestore.collection("posts").document(postId)
+
+        firestore.runTransaction { transaction ->
+            val snapshot = transaction.get(postRef)
+            @Suppress("UNCHECKED_CAST")
+            val likedBy = (snapshot.get("likedBy") as? List<String>) ?: emptyList()
+
+            val updatedLikedBy = if (likedBy.contains(userId)) {
+                likedBy - userId
+            } else {
+                likedBy + userId
+            }
+            transaction.update(postRef, "likedBy", updatedLikedBy)
+        }.await()
+    }
+
+    // --- Comments ---
+    fun getComments(postId: String): Flow<List<Comment>> = callbackFlow {
+        val subscription = firestore.collection("posts").document(postId)
+            .collection("comments")
+            .orderBy("timestamp", Query.Direction.ASCENDING)
+            .addSnapshotListener { snapshot, error ->
+                if (error != null) {
+                    close(error)
+                    return@addSnapshotListener
+                }
+                val comments = snapshot?.documents?.mapNotNull { doc ->
+                    doc.toObject(Comment::class.java)?.copy(id = doc.id)
+                } ?: emptyList()
+                trySend(comments)
+            }
+        awaitClose { subscription.remove() }
+    }
+
+    suspend fun addComment(postId: String, text: String) {
+        val user = auth.currentUser ?: return
+        val comment = Comment(
+            userId = user.uid,
+            userEmail = user.email ?: "Anonymous",
+            text = text
+        )
+        firestore.collection("posts").document(postId)
+            .collection("comments")
+            .add(comment)
+            .await()
+    }
+
+    suspend fun deleteComment(postId: String, commentId: String) {
+        firestore.collection("posts").document(postId)
+            .collection("comments")
+            .document(commentId)
+            .delete()
+            .await()
+    }
+
     private fun compressAndEncodeImage(uri: Uri): String {
         val inputStream = context.contentResolver.openInputStream(uri)
         val originalBitmap = BitmapFactory.decodeStream(inputStream)
@@ -83,7 +144,6 @@ class SocialRepository(
 
         if (originalBitmap == null) throw Exception("Could not decode image")
 
-        // Correct Rotation using EXIF
         val correctedBitmap = try {
             val exifInputStream = context.contentResolver.openInputStream(uri)
             val exif = exifInputStream?.use { ExifInterface(it) }
