@@ -21,6 +21,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.ArrowBack
 import androidx.compose.material.icons.filled.Favorite
+import androidx.compose.material.icons.filled.Share
 import androidx.compose.material.icons.outlined.FavoriteBorder
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
@@ -42,6 +43,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
@@ -51,6 +53,7 @@ import coil.compose.AsyncImage
 import edu.nd.pmcburne.hwapp.one.ui.components.AppTopBar
 import edu.nd.pmcburne.hwapp.one.ui.screens.settings.MeasurementUnit
 import edu.nd.pmcburne.hwapp.one.ui.theme.HWStarterRepoTheme
+import edu.nd.pmcburne.hwapp.one.utils.sharing.ShareUtils
 import kotlin.math.roundToInt
 
 @Composable
@@ -65,12 +68,17 @@ fun RecipeDetailsRoute(
         viewModel.loadRecipe(mealId)
     }
 
+    val context = LocalContext.current
     val uiState by viewModel.uiState.collectAsState()
+    
     RecipeDetailsScreen(
         uiState = uiState,
         measurementUnit = measurementUnit,
         onBackClick = onBackClick,
         onToggleFavorite = viewModel::toggleFavorite,
+        onShareClick = { recipe ->
+            ShareUtils.shareRecipe(context, recipe.name, recipe.id)
+        },
         onRetryClick = viewModel::retry,
         modifier = modifier
     )
@@ -83,6 +91,7 @@ fun RecipeDetailsScreen(
     measurementUnit: MeasurementUnit,
     onBackClick: () -> Unit,
     onToggleFavorite: () -> Unit,
+    onShareClick: (RecipeSummary) -> Unit,
     onRetryClick: () -> Unit,
     modifier: Modifier = Modifier
 ) {
@@ -101,6 +110,12 @@ fun RecipeDetailsScreen(
                 },
                 actions = {
                     if (uiState.recipe != null) {
+                        IconButton(onClick = { onShareClick(uiState.recipe) }) {
+                            Icon(
+                                imageVector = Icons.Default.Share,
+                                contentDescription = "Share recipe"
+                            )
+                        }
                         IconButton(onClick = onToggleFavorite) {
                             Icon(
                                 imageVector = if (uiState.isFavorite) Icons.Filled.Favorite else Icons.Outlined.FavoriteBorder,
@@ -347,6 +362,7 @@ private fun RecipeDetailsScreenPreview() {
             measurementUnit = MeasurementUnit.METRIC,
             onBackClick = {},
             onToggleFavorite = {},
+            onShareClick = {},
             onRetryClick = {}
         )
     }
