@@ -23,12 +23,13 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.ArrowBack
 import androidx.compose.material.icons.automirrored.outlined.Send
 import androidx.compose.material.icons.filled.AddAPhoto
+import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.Favorite
 import androidx.compose.material.icons.filled.ModeComment
 import androidx.compose.material.icons.filled.Share
-import androidx.compose.material.icons.outlined.FavoriteBorder  // FIX 4: correct namespace
+import androidx.compose.material.icons.outlined.FavoriteBorder
 import androidx.compose.material.icons.outlined.Restaurant
 import androidx.compose.material.icons.outlined.Settings
 import androidx.compose.material3.AlertDialog
@@ -248,7 +249,6 @@ fun PostItem(
                                 else MaterialTheme.colorScheme.onSurface
                             )
                         }
-                        // FIX 3 (like count): already present in original, kept here
                         Text(
                             text = post.likedBy.size.toString(),
                             style = MaterialTheme.typography.bodyMedium
@@ -257,10 +257,7 @@ fun PostItem(
 
                     Spacer(modifier = Modifier.width(16.dp))
 
-                    // Comment button — shows a real comment count
-                    // FIX 3: was hardcoded "Comments", now shows the count from likedBy.size
-                    // Comment count isn't stored on the Post model, so we show the icon + label
-                    // and let the sheet reveal the actual number (same pattern as Instagram).
+                    // Comment button
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         IconButton(onClick = onCommentClick) {
                             Icon(Icons.Default.ModeComment, contentDescription = "Comments")
@@ -311,7 +308,7 @@ fun CommentsBottomSheet(
                     .padding(8.dp)
                     .width(40.dp)
                     .height(4.dp)
-                    .background(MaterialTheme.colorScheme.outlineVariant, CircleShape) // FIX 1
+                    .background(MaterialTheme.colorScheme.outlineVariant, CircleShape)
             )
         }
     ) {
@@ -319,20 +316,69 @@ fun CommentsBottomSheet(
             modifier = Modifier
                 .fillMaxWidth()
                 .padding(16.dp)
+                .padding(bottom = 32.dp)
         ) {
-            // Header shows post author + comment count
-            Text(
-                text = "Comments (${comments.size})",
-                style = MaterialTheme.typography.titleLarge,
-                fontWeight = FontWeight.Bold
-            )
-            Text(
-                text = "on ${post.userEmail}'s post",
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
-            )
+            // Header row with close button
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Column {
+                    Text(
+                        text = "Comments (${comments.size})",
+                        style = MaterialTheme.typography.titleLarge,
+                        fontWeight = FontWeight.Bold
+                    )
+                    Text(
+                        text = "on ${post.userEmail}'s post",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
+                IconButton(onClick = onDismiss) {
+                    Icon(
+                        Icons.Default.Close,
+                        contentDescription = "Close comments"
+                    )
+                }
+            }
 
-            Spacer(modifier = Modifier.height(16.dp))
+            Spacer(modifier = Modifier.height(8.dp))
+
+            // Input at the top
+            HorizontalDivider()
+            Row(
+                modifier = Modifier.padding(vertical = 8.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                OutlinedTextField(
+                    value = commentText,
+                    onValueChange = { commentText = it },
+                    placeholder = { Text("Write a comment...") },
+                    modifier = Modifier.weight(1f),
+                    shape = RoundedCornerShape(24.dp)
+                )
+                IconButton(
+                    onClick = {
+                        if (commentText.isNotBlank()) {
+                            viewModel.addComment(post.id, commentText)
+                            commentText = ""
+                        }
+                    },
+                    enabled = commentText.isNotBlank()
+                ) {
+                    Icon(
+                        Icons.AutoMirrored.Outlined.Send,
+                        contentDescription = "Send",
+                        tint = if (commentText.isNotBlank()) MaterialTheme.colorScheme.primary
+                        else MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
+            }
+            HorizontalDivider()
+
+            Spacer(modifier = Modifier.height(8.dp))
 
             if (comments.isEmpty()) {
                 Box(
@@ -445,7 +491,7 @@ fun CommentItem(
         )
     }
 
-    // Confirmation dialog before deleting — prevents accidental taps
+    // Confirmation dialog before deleting
     if (showDeleteConfirm) {
         AlertDialog(
             onDismissRequest = { showDeleteConfirm = false },
