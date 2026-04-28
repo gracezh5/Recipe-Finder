@@ -3,9 +3,11 @@ package edu.nd.pmcburne.hwapp.one.ui.screens.social
 import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
+import android.graphics.Matrix
 import android.net.Uri
 import android.util.Base64
 import android.util.Log
+import androidx.exifinterface.media.ExifInterface
 import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.firestore.FirebaseFirestore
 import com.google.firebase.firestore.Query
@@ -81,10 +83,32 @@ class SocialRepository(
 
         if (originalBitmap == null) throw Exception("Could not decode image")
 
-        val ratio = originalBitmap.width.toFloat() / originalBitmap.height.toFloat()
+        // Correct Rotation using EXIF
+        val correctedBitmap = try {
+            val exifInputStream = context.contentResolver.openInputStream(uri)
+            val exif = exifInputStream?.use { ExifInterface(it) }
+            val orientation = exif?.getAttributeInt(ExifInterface.TAG_ORIENTATION, ExifInterface.ORIENTATION_NORMAL)
+            
+            val matrix = Matrix()
+            when (orientation) {
+                ExifInterface.ORIENTATION_ROTATE_90 -> matrix.postRotate(90f)
+                ExifInterface.ORIENTATION_ROTATE_180 -> matrix.postRotate(180f)
+                ExifInterface.ORIENTATION_ROTATE_270 -> matrix.postRotate(270f)
+            }
+            
+            if (orientation != ExifInterface.ORIENTATION_NORMAL && orientation != 0) {
+                Bitmap.createBitmap(originalBitmap, 0, 0, originalBitmap.width, originalBitmap.height, matrix, true)
+            } else {
+                originalBitmap
+            }
+        } catch (e: Exception) {
+            originalBitmap
+        }
+
+        val ratio = correctedBitmap.width.toFloat() / correctedBitmap.height.toFloat()
         val targetWidth = 600
         val targetHeight = (targetWidth / ratio).toInt()
-        val resizedBitmap = Bitmap.createScaledBitmap(originalBitmap, targetWidth, targetHeight, true)
+        val resizedBitmap = Bitmap.createScaledBitmap(correctedBitmap, targetWidth, targetHeight, true)
 
         val outputStream = ByteArrayOutputStream()
         resizedBitmap.compress(Bitmap.CompressFormat.JPEG, 60, outputStream)

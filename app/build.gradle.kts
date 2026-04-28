@@ -72,6 +72,9 @@ dependencies {
     // Image loading
     implementation(libs.coil.compose)
 
+    // ExifInterface
+    implementation(libs.androidx.exifinterface)
+
     testImplementation(libs.junit)
     androidTestImplementation(libs.androidx.junit)
     androidTestImplementation(libs.androidx.espresso.core)
